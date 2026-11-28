@@ -146,6 +146,11 @@ watch the print notification. An IPP Everywhere printer can be simulated on anot
 - Scanners: eSCL only (no SANE, no WSD scanning). Scanners that only offer PDF are split into PNG pages so each
   page can be moved and rotated.
 
+## License
+
+Apache License 2.0, see [LICENSE](LICENSE). Copyright 2026 Mateus Seiboth. Third-party code keeps its own
+license (see Credits).
+
 ## Credits
 
 This app is part of LineageOS for PCs and builds on:
