@@ -32,8 +32,9 @@ app (Chrome, Files, the PDF viewer, Office apps...).
   the quality asks for, in color (`srgb_8`, `SRGB24`) or gray (`sgray_8`, `W8`), page by page in 256-row bands
   (a 600 dpi page never needs the whole bitmap). Pages are fitted to the paper and turned when their orientation
   differs. Back sides of two-sided raster jobs are flipped or rotated as the printer asks
-  (`pwg-raster-document-sheet-back`, URF `DM1` to `DM4`). Copies the printer cannot make itself are added to the
-  document (with a blank back side between copies of an odd two-sided document).
+  (`pwg-raster-document-sheet-back`, URF `DM1` to `DM4`). Copies of a PDF are made by the printer
+  (`copies`); copies of a raster job are in the stream itself, since many printers ignore `copies` for raster
+  (with a blank back side between copies of an odd two-sided document).
 - **Follows the job** (Get-Job-Attributes every 2 s) and shows it in Android's print notification: preparing,
   sending, printing, blocked with the printer's problem (out of paper, jam, door open, out of ink...), done,
   canceled or failed with a short reason. Cancel in the notification sends Cancel-Job.

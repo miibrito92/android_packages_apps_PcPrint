@@ -68,7 +68,9 @@ object JobPlanner {
 
     fun plan(description: PrinterDescription, options: PrintOptions): JobPlan {
         val format = chooseFormat(description)
-        val canCopy = options.copies > 1 && description.copiesMax >= options.copies
+        // Printers make copies of a PDF; of a raster stream many cannot (they cannot read it twice) and
+        // ignore "copies" (an Epson answers Validate-Job with ok-ignored), so raster copies are in the stream.
+        val canCopy = format == DocumentFormat.PDF && options.copies > 1 && description.copiesMax >= options.copies
         val attributes = buildList {
             if (canCopy) add(integer("copies", options.copies))
             pick(options.sides, description.sides)?.let { add(keyword("sides", it)) }
