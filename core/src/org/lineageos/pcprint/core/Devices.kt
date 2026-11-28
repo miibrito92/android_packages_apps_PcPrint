@@ -19,8 +19,8 @@ sealed interface Endpoint {
     }
 }
 
-/** Where a device came from: found on the network, plugged in, or added by address. */
-enum class Origin { NETWORK, USB, ADDED }
+/** Where a device came from: found on the network, plugged in, added by address, or a queue of the drivers' CUPS. */
+enum class Origin { NETWORK, USB, ADDED, DRIVER }
 
 /** A printer as the lists show it before its attributes are read. */
 data class PrinterEntry(

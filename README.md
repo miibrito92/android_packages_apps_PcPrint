@@ -67,6 +67,38 @@ scanners on the left with a status dot, the selected one on the right.
   the certificate a printer shows the first time (SHA-256, per host and port) and refuses a different one later
   until the person chooses **Trust** in the banner.
 
+### Printer drivers (optional)
+
+Printers that only work with a driver (older USB printers, PCL or PostScript only, GDI printers) get one from
+CUPS and the drivers Debian packages, installed on request in a Linux container of PcTerminal's `pc-containerd`.
+The page "Printer drivers" ("Drivers de impressora", at the bottom of the sidebar and in the ⋮ menu):
+
+- **Install drivers** downloads Debian (stable) from images.linuxcontainers.org, checks its SHA-256, has
+  `pc-containerd` create the container `printers`, starts it and installs `cups`, `cups-client`, `cups-filters`,
+  `ghostscript` and `printer-driver-all` (Gutenprint, foo2zjs, splix, HPCUPS and the rest), then `hplip`,
+  `foomatic-db-compressed-ppds`, `openprinting-ppds`, `printer-driver-cups-pdf` and `poppler-utils` when the
+  release has them. Progress comes from apt's status lines. About 1 GB.
+- CUPS listens on the loopback only, on port 8631 (`Listen 127.0.0.1:8631`, no `Browsing`), so nothing on the
+  network sees it. Containers share the host network, so its queues are ordinary IPP printers for the print
+  service: they show up in every app's print dialog with their names, and the app's printer pages work for them
+  (state, queue, test page). The container has no init system: the app starts `cupsd` when the port does not
+  answer (at every start of the app or the print service).
+- **Add a printer with a driver**: choose a USB printer that needs a driver (USB printer class without IPP over
+  USB; its IEEE 1284 device id is read with GET_DEVICE_ID), a raw (`_pdl-datastream._tcp`, port 9100), LPD
+  (`_printer._tcp`) or IPP printer found on the network, or type an address (raw printing on port 9100 unless
+  another port is given); then the driver (`lpinfo -m`, searchable, with `lpinfo --device-id` suggestions first);
+  then the name. The app runs `lpadmin -p ... -E -v ... -m ...`, `cupsenable` and `cupsaccept`.
+- **USB printers stay with Android.** The container never sees the USB device: for each USB printer with a queue
+  the app listens on a loopback port (9101 and up) and copies what CUPS sends there (`socket://127.0.0.1:<port>`)
+  to the printer's bulk OUT endpoint, and the printer's answers back. Handing `/dev/bus/usb` to the container
+  would not work: its uids are not root on the host, and Android's USB service would fight CUPS' usb backend over
+  the device. The bridge runs in the app's process, which is alive while a job is sent and followed.
+- **Open the CUPS page** (advanced) opens CUPS' own web page at `http://127.0.0.1:8631/`.
+- **Remove drivers** deletes the container with its queues. The space it takes is shown.
+
+The app runs as `android.uid.system`, which `pc-containerd` trusts; commands run as the container's root on a pty
+(`exec` with `pty`), each ending with a mark of its exit status, since the protocol reports none.
+
 ### Keyboard and mouse
 
 | Keys | What |
@@ -135,13 +167,14 @@ watch the print notification. An IPP Everywhere printer can be simulated on anot
   `default-permissions-pcprint.xml`, and replaces `BuiltInPrintService`).
 - `local_manifest.xml`: `<project path="packages/apps/PcPrint" name="android_packages_apps_PcPrint" remote="pc"
   revision="lineage-24.0" />`.
-- No SELinux changes: the app runs as `priv_app`, which may use the network, USB host devices and MediaStore.
+- The app is `android.uid.system` (`system_app`), for `pc-containerd`. No new SELinux rules: `system_app` already
+  connects to `pc-containerd` (PcTerminal's policy) and may use the network and USB host devices.
+- Printer drivers need PcTerminal's `pc-containerd` in the build (it is, in `device.mk`). Without it the drivers
+  page says so and everything else works.
 
 ## Limits
 
-- Driverless printers only (IPP Everywhere, AirPrint, Mopria, IPP over USB). Printers that need a driver (old
-  USB printers with only class 7/1/2 "bidirectional" interfaces, PCL or PostScript only, GDI printers) are not
-  listed.
+- Without the optional drivers, only driverless printers (IPP Everywhere, AirPrint, Mopria, IPP over USB).
 - Printers that ask for a login (IPP authentication) are refused with a message; the app has no login prompt.
 - Scanners: eSCL only (no SANE, no WSD scanning). Scanners that only offer PDF are split into PNG pages so each
   page can be moved and rotated.
@@ -160,6 +193,9 @@ This app is part of LineageOS for PCs and builds on:
   API, `PdfRenderer` and `PdfDocument`, the Kotlin compiler and the Jetpack Compose, AndroidX and Material icons
   prebuilts it is built with. AOSP's BuiltInPrintService was read as a reference for how a print service talks to
   the print spooler; no code was taken from it.
+- [CUPS](https://openprinting.github.io/cups/), [OpenPrinting](https://openprinting.github.io) and the
+  [Debian](https://www.debian.org) printer driver packages, installed unchanged in the optional container; nothing
+  of them is in this repository.
 - The specifications it implements: IETF [RFC 8010](https://www.rfc-editor.org/rfc/rfc8010) and
   [RFC 8011](https://www.rfc-editor.org/rfc/rfc8011) (IPP/1.1), the [PWG](https://www.pwg.org) IPP Everywhere,
   PWG raster (5102.4) and media names (5101.1) standards, the USB-IF IPP over USB specification, and the

@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.DocumentScanner
+import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Keyboard
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Print
@@ -77,6 +78,7 @@ import org.lineageos.pcprint.core.ScannerEntry
 import org.lineageos.pcprint.core.Shortcuts
 import org.lineageos.pcprint.core.ipp.PrinterState
 import org.lineageos.pcprint.core.ipp.StateReasons
+import org.lineageos.pcprint.drivers.DriversState
 
 private val ROW_SHAPE = RoundedCornerShape(10.dp)
 private const val SIDEBAR_WIDTH = 288
@@ -151,6 +153,7 @@ private fun MainPane(vm: MainViewModel) {
     val scanner = (selected as? DeviceRef.Scanner)?.let { ref -> scanners.firstOrNull { it.id == ref.id } }
     if (printer != null) return PrinterPane(vm, printer)
     if (scanner != null) return ScannerPane(vm, scanner)
+    if (selected == DeviceRef.Drivers) return DriversPane(vm)
     WelcomePane(vm, printers.isEmpty() && scanners.isEmpty())
 }
 
@@ -211,6 +214,7 @@ private fun HeaderMenu(vm: MainViewModel, printer: PrinterEntry?) {
         DropdownMenu(expanded = isOpen, onDismissRequest = { isOpen = false }) {
             val entries = printer?.let { printerEntries(vm, it, context) }.orEmpty() + listOf(
                 null,
+                MenuEntry(context.getString(R.string.drivers_title), Icons.Filled.Extension) { vm.openDrivers() },
                 MenuEntry(context.getString(R.string.action_shortcuts), Icons.Filled.Keyboard, Shortcuts.labelFor(AppCommand.SHORTCUTS)) {
                     vm.run(AppCommand.SHORTCUTS)
                 },
@@ -248,6 +252,17 @@ private fun Sidebar(vm: MainViewModel) {
         SectionTitle(stringResource(R.string.section_scanners))
         if (scanners.isEmpty()) SearchingRow(R.string.sidebar_no_scanners)
         scanners.forEach { entry -> ScannerRow(vm, entry) }
+        HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
+        val drivers by vm.services.drivers.state.collectAsState()
+        DeviceRow(
+            icon = Icons.Filled.Extension,
+            name = stringResource(R.string.drivers_title),
+            subtitle = driversSubtitle(drivers),
+            dot = if (drivers is DriversState.Ready) statusColors().ok else statusColors().unknown,
+            isSelected = vm.selected == DeviceRef.Drivers,
+            onClick = vm::openDrivers,
+            onMenu = {},
+        )
     }
 }
 

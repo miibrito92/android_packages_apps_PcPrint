@@ -43,6 +43,7 @@ import org.lineageos.pcprint.AppDialog
 import org.lineageos.pcprint.MainViewModel
 import org.lineageos.pcprint.R
 import org.lineageos.pcprint.core.AppCommand
+import org.lineageos.pcprint.core.Origin
 import org.lineageos.pcprint.core.Shortcuts
 
 /** Every dialog of the window, by kind. */
@@ -53,6 +54,9 @@ private val DIALOGS: Map<Class<out AppDialog>, @Composable (MainViewModel, AppDi
     AppDialog.CancelJob::class.java to { vm, d -> CancelJobDialog(vm, d as AppDialog.CancelJob) },
     AppDialog.ClearPages::class.java to { vm, d -> ClearPagesDialog(vm, d as AppDialog.ClearPages) },
     AppDialog.Shortcuts::class.java to { vm, _ -> ShortcutsDialog(vm) },
+    AppDialog.InstallDrivers::class.java to { vm, _ -> InstallDriversDialog(vm) },
+    AppDialog.RemoveDrivers::class.java to { vm, _ -> RemoveDriversDialog(vm) },
+    AppDialog.AddDriverPrinter::class.java to { vm, _ -> AddDriverPrinterDialog(vm) },
 )
 
 @Composable
@@ -124,7 +128,7 @@ private fun RemovePrinterDialog(vm: MainViewModel, dialog: AppDialog.RemovePrint
     ConfirmDialog(
         vm,
         title = stringResource(R.string.remove_title, dialog.entry.name),
-        text = stringResource(R.string.remove_text),
+        text = stringResource(if (dialog.entry.origin == Origin.DRIVER) R.string.remove_queue_text else R.string.remove_text),
         confirm = stringResource(R.string.action_remove),
         isDanger = true,
     ) { vm.removePrinter(dialog.entry) }
@@ -162,6 +166,28 @@ private fun ClearPagesDialog(vm: MainViewModel, dialog: AppDialog.ClearPages) {
         confirm = stringResource(R.string.action_clear_pages),
         isDanger = true,
     ) { vm.clearPages(dialog.scanner) }
+}
+
+@Composable
+private fun InstallDriversDialog(vm: MainViewModel) {
+    ConfirmDialog(
+        vm,
+        title = stringResource(R.string.install_drivers_title),
+        text = stringResource(R.string.install_drivers_text),
+        confirm = stringResource(R.string.action_install_drivers),
+        isDanger = false,
+    ) { vm.installDrivers() }
+}
+
+@Composable
+private fun RemoveDriversDialog(vm: MainViewModel) {
+    ConfirmDialog(
+        vm,
+        title = stringResource(R.string.remove_drivers_title),
+        text = stringResource(R.string.remove_drivers_text),
+        confirm = stringResource(R.string.action_remove_drivers),
+        isDanger = true,
+    ) { vm.removeDrivers() }
 }
 
 @Composable

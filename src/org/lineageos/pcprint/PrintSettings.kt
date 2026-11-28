@@ -23,6 +23,27 @@ class PrintSettings(context: Context) : CertificatePins {
         prefs.edit().putString(KEY_SAVED, SavedPrinters.encode(list)).apply()
     }
 
+    /** The loopback port of the USB bridge of each printer that has a queue in the drivers' CUPS. */
+    fun usbPorts(): Map<String, Int> = prefs.getString(KEY_USB_PORTS, "").orEmpty().lines().mapNotNull { line ->
+        val port = line.substringAfter('\t', "").toIntOrNull() ?: return@mapNotNull null
+        line.substringBefore('\t') to port
+    }.toMap()
+
+    @Synchronized
+    fun portForUsb(key: String): Int {
+        val ports = usbPorts()
+        ports[key]?.let { return it }
+        val port = generateSequence(FIRST_BRIDGE_PORT) { it + 1 }.first { it !in ports.values }
+        saveUsbPorts(ports + (key to port))
+        return port
+    }
+
+    fun forgetUsbPorts() = saveUsbPorts(emptyMap())
+
+    private fun saveUsbPorts(ports: Map<String, Int>) {
+        prefs.edit().putString(KEY_USB_PORTS, ports.entries.joinToString("\n") { "${it.key}\t${it.value}" }).apply()
+    }
+
     override fun pinFor(key: String): String? = pins.getString(key, null)
 
     override fun savePin(key: String, fingerprint: String) {
@@ -36,5 +57,7 @@ class PrintSettings(context: Context) : CertificatePins {
 
     companion object {
         private const val KEY_SAVED = "saved_printers"
+        private const val KEY_USB_PORTS = "usb_bridge_ports"
+        private const val FIRST_BRIDGE_PORT = 9101
     }
 }

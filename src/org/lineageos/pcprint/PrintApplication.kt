@@ -21,7 +21,11 @@ import org.lineageos.pcprint.core.PrinterEntry
 import org.lineageos.pcprint.core.ScannerEntry
 import org.lineageos.pcprint.core.ServiceRecords
 import org.lineageos.pcprint.core.escl.EsclClient
+import android.hardware.usb.UsbManager
+import org.lineageos.pcprint.drivers.CupsDrivers
+import org.lineageos.pcprint.drivers.DriversState
 import org.lineageos.pcprint.net.NetworkDiscovery
+import org.lineageos.pcprint.usb.UsbBridge
 import org.lineageos.pcprint.usb.UsbIppDevice
 import org.lineageos.pcprint.usb.UsbPrinters
 
@@ -48,16 +52,18 @@ class PrintServices(val app: Application) {
     val usb = UsbPrinters(app)
     val connections = Connections(usb, settings, ::userName, ::language)
     val status = PrinterStatusRepository(connections)
+    val drivers = CupsDrivers(app, settings::portForUsb, ::userName)
+    val usbBridge = UsbBridge(app.getSystemService(UsbManager::class.java), settings::portForUsb)
 
     /** USB printers whose eSCL server answered: they scan too. */
     private val usbScanners = MutableStateFlow<Set<String>>(emptySet())
     private val probedUsb = java.util.Collections.synchronizedSet(mutableSetOf<String>())
 
-    val printers: StateFlow<List<PrinterEntry>> = combine(network.records, usb.devices, settings.saved) { records, devices, saved ->
+    val printers: StateFlow<List<PrinterEntry>> = combine(network.records, usb.devices, settings.saved, drivers.queues) { records, devices, saved, queues ->
         val found = ServiceRecords.printersOf(records.values.toList())
         val foundKeys = found.flatMap { it.endpoints }.map { it.key }.toSet()
         val added = saved.filterNot { it.endpoint.key in foundKeys }.map { it.toEntry() }
-        (devices.map(::usbPrinterOf) + found + added).sortedWith(compareBy({ it.origin != Origin.USB }, { it.name.lowercase() }))
+        (devices.map(::usbPrinterOf) + found + added + queues).sortedWith(compareBy({ it.origin != Origin.USB }, { it.name.lowercase() }))
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     val scanners: StateFlow<List<ScannerEntry>> = combine(network.records, usb.devices, usbScanners) { records, devices, scanning ->
@@ -79,6 +85,16 @@ class PrintServices(val app: Application) {
         if (users > 1) return
         network.start()
         usb.start()
+        refreshDrivers()
+    }
+
+    /** Reads the drivers' state and queues, and keeps a USB bridge for every USB printer with a queue. */
+    fun refreshDrivers() {
+        scope.launch(Dispatchers.IO) {
+            drivers.refresh()
+            val keys = if (drivers.state.value is DriversState.Ready) settings.usbPorts().keys else emptySet()
+            usbBridge.serve(keys)
+        }
     }
 
     @Synchronized
@@ -90,6 +106,7 @@ class PrintServices(val app: Application) {
     fun refreshDiscovery() {
         network.restart()
         usb.refresh()
+        refreshDrivers()
     }
 
     private fun usbPrinterOf(device: UsbIppDevice) = PrinterEntry(

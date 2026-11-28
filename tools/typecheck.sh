@@ -52,6 +52,8 @@ PY
 CP=$(ls "$WORK"/libs/*.jar | tr '\n' ':')
 CP=$CP$INTER/external/kotlinx.coroutines/kotlinx_coroutines/linux_glibc_common/combined/kotlinx_coroutines.jar
 CP=$CP:$INTER/frameworks/base/framework-minus-apex/android_common/combined/framework.jar
+CP=$CP:$INTER/external/xz-java/xz-java/android_common/javac/xz-java.jar
+CP=$CP:$INTER/libcore/core-libart/android_common_apex31/combined/core-libart.jar
 CP=$CP:$INTER/packages/modules/Connectivity/framework/framework-connectivity.stubs.exportable/android_common/combined/framework-connectivity.stubs.exportable.jar
 CP=$CP:$INTER/packages/modules/Connectivity/framework-t/framework-connectivity-t.stubs.exportable/android_common/combined/framework-connectivity-t.stubs.exportable.jar
 CP=$CP:$INTER/packages/providers/MediaProvider/apex/framework/framework-mediaprovider.impl/android_common_apex31/combined/framework-mediaprovider.jar

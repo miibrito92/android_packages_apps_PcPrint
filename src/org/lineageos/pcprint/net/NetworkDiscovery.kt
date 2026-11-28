@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.lineageos.pcprint.core.ServiceRecord
 import org.lineageos.pcprint.core.ServiceRecords
+import org.lineageos.pcprint.core.drivers.DriverTargets
 
 private const val TAG = "PcPrint"
 
@@ -129,6 +130,9 @@ class NetworkDiscovery(context: Context) {
     }
 
     companion object {
-        private val TYPES = listOf(ServiceRecords.IPP, ServiceRecords.IPPS, ServiceRecords.USCAN, ServiceRecords.USCANS)
+        /** Raw and LPD printers only matter to the drivers' queues. */
+        private val TYPES = listOf(
+            ServiceRecords.IPP, ServiceRecords.IPPS, ServiceRecords.USCAN, ServiceRecords.USCANS, DriverTargets.PDL, DriverTargets.LPD,
+        )
     }
 }

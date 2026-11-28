@@ -56,7 +56,7 @@ fun printerEntries(vm: MainViewModel, entry: PrinterEntry, context: Context): Li
     null,
     MenuEntry(context.getString(R.string.action_remove), Icons.Filled.Delete, Shortcuts.labelFor(AppCommand.REMOVE)) {
         vm.dialog = AppDialog.RemovePrinter(entry)
-    }.takeIf { entry.origin == Origin.ADDED },
+    }.takeIf { entry.origin in MainViewModel.REMOVABLE },
 )
 
 private fun scannerEntries(vm: MainViewModel, target: MenuTarget.Scanner, context: Context): List<MenuEntry?> {

@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Printers & scanners: a print service for IPP Everywhere / AirPrint printers on the network and on USB
-     (IPP over USB), and the app that shows them and scans with eSCL. -->
+     (IPP over USB), and the app that shows them and scans with eSCL. The system uid lets it talk to
+     pc-containerd, which keeps the optional printer drivers (CUPS in a Linux container). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.lineageos.pcprint">
+    package="org.lineageos.pcprint"
+    android:sharedUserId="android.uid.system">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Android 17 blocks LAN addresses to apps without it; granted by default (default-permissions). -->

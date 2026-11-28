@@ -139,7 +139,7 @@ private fun PrinterHeader(vm: MainViewModel, entry: PrinterEntry, status: Printe
                     Text(stringResource(R.string.action_web_page))
                 }
             }
-            if (entry.origin == Origin.ADDED) {
+            if (entry.origin in MainViewModel.REMOVABLE) {
                 OutlinedButton(onClick = { vm.dialog = AppDialog.RemovePrinter(entry) }) {
                     Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))

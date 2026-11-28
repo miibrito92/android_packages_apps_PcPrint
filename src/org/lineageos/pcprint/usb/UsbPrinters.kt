@@ -72,7 +72,7 @@ class UsbPrinters(private val context: Context) {
         return UsbIppDevice(key, device.productName.orEmpty(), device.manufacturerName.orEmpty(), device.deviceName)
     }
 
-    private fun ensurePermission(device: UsbDevice): Boolean {
+    fun ensurePermission(device: UsbDevice): Boolean {
         if (manager.hasPermission(device)) return true
         return try {
             manager.grantPermission(device, context.packageName)

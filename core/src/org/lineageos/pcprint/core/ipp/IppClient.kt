@@ -91,6 +91,16 @@ class IppClient(
         return send(request).groupsOf(IppTag.JOB).map { toJobStatus(it, 0) }
     }
 
+    /** CUPS-Get-Printers: every queue of a CUPS server, one printer group each. */
+    fun cupsGetPrinters(): List<IppGroup> {
+        val request = IppBuilder(CUPS_GET_PRINTERS, nextId.incrementAndGet())
+            .operationStart(language)
+            .name("requesting-user-name", userName)
+            .keyword("requested-attributes", "printer-name", "printer-info", "printer-make-and-model", "printer-location", "printer-uuid", "printer-state")
+            .build()
+        return send(request).groupsOf(IppTag.PRINTER)
+    }
+
     fun cancelJob(id: Int) {
         send(start(IppOperation.CANCEL_JOB).integer("job-id", id).build())
     }
@@ -126,6 +136,7 @@ class IppClient(
 
     companion object {
         const val IPP_TYPE = "application/ipp"
+        private const val CUPS_GET_PRINTERS = 0x4002
         private const val MAX_NAME = 255
         private const val COPY_BUFFER = 64 * 1024
         private val nextId = AtomicInteger(0)

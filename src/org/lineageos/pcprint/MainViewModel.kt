@@ -35,6 +35,7 @@ import org.lineageos.pcprint.core.ipp.MediaNames
 import org.lineageos.pcprint.core.ipp.PrintOptions
 import org.lineageos.pcprint.core.ipp.PrinterDescription
 import org.lineageos.pcprint.core.ipp.Sides
+import org.lineageos.pcprint.drivers.DriverWizard
 import org.lineageos.pcprint.print.JobSender
 import org.lineageos.pcprint.render.TestPage
 import org.lineageos.pcprint.scan.ScanJobs
@@ -64,6 +65,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     val messages = Channel<UiMessage>(Channel.BUFFERED)
 
+    val driverWizard = DriverWizard(services, viewModelScope) { name ->
+        dialog = null
+        messages.trySend(UiMessage(R.string.message_printer_added, listOf(name)))
+    }
+
     /** Things only the activity can do (start other apps). */
     val activityActions = Channel<(Activity) -> Unit>(Channel.BUFFERED)
 
@@ -71,7 +77,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         AppCommand.REFRESH to ::refresh,
         AppCommand.ADD_PRINTER to ::openAddPrinter,
         AppCommand.TEST_PAGE to { selectedPrinter()?.let(::sendTestPage) },
-        AppCommand.REMOVE to { selectedPrinter()?.takeIf { it.origin == Origin.ADDED }?.let { dialog = AppDialog.RemovePrinter(it) } },
+        AppCommand.REMOVE to { selectedPrinter()?.takeIf { it.origin in REMOVABLE }?.let { dialog = AppDialog.RemovePrinter(it) } },
         AppCommand.PREVIEW to { selectedScanner()?.let(::preview) },
         AppCommand.SCAN to { selectedScanner()?.let(::scan) },
         AppCommand.SAVE to { selectedScanner()?.let(::save) },
@@ -184,9 +190,44 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun removePrinter(entry: PrinterEntry) {
-        services.settings.removePrinter(entry.id)
         if (selected?.id == entry.id) selected = null
-        messages.trySend(UiMessage(R.string.message_printer_removed, listOf(entry.name)))
+        if (entry.origin != Origin.DRIVER) {
+            services.settings.removePrinter(entry.id)
+            messages.trySend(UiMessage(R.string.message_printer_removed, listOf(entry.name)))
+            return
+        }
+        viewModelScope.launch {
+            val result = runCatching { withContext(Dispatchers.IO) { services.drivers.removeQueue(entry) } }
+            messages.trySend(UiMessage(if (result.isSuccess) R.string.message_printer_removed else R.string.drivers_error_remove_queue, listOf(entry.name)))
+        }
+    }
+
+    // Printer drivers.
+
+    fun openDrivers() {
+        select(DeviceRef.Drivers)
+        services.refreshDrivers()
+    }
+
+    fun installDrivers() {
+        viewModelScope.launch(Dispatchers.IO) {
+            services.drivers.install()
+            services.refreshDrivers()
+        }
+    }
+
+    fun removeDrivers() {
+        viewModelScope.launch(Dispatchers.IO) {
+            services.drivers.uninstall()
+            services.settings.forgetUsbPorts()
+            services.refreshDrivers()
+        }
+        messages.trySend(UiMessage(R.string.message_drivers_removing))
+    }
+
+    fun openAddDriverPrinter() {
+        driverWizard.open()
+        dialog = AppDialog.AddDriverPrinter
     }
 
     fun trustCertificate(key: String) {
@@ -451,6 +492,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     companion object {
         private val TEST_PAGE_SIZES = listOf("iso_a4_210x297mm", "na_letter_8.5x11in")
+
+        /** Printers the person put there: added by address, or a queue of the drivers. */
+        val REMOVABLE = setOf(Origin.ADDED, Origin.DRIVER)
 
         /** Resources printers use for IPP when the person typed only an address. */
         private val PATH_GUESSES = listOf("/ipp/print", "/ipp/printer", "/ipp", "/")

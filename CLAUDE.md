@@ -16,6 +16,10 @@
 - Transports: `HttpTransport` (core) with `SocketTransport` (TCP/TLS, certificates pinned on first use) and
   `UsbIppConnection` (src, one keep-alive HTTP channel per IPP-USB interface). Everything above them is the
   same for network and USB.
+- Printer drivers: CUPS in the `printers` container of PcTerminal's `pc-containerd` (the app is android.uid.system
+  for it). Scripts and parsers in `core/drivers/` (`CupsSetup`, `Drivers`, `DeviceIds`, `AptProgress`); the
+  container client copies PcTerminal's JSON line protocol. USB printers reach CUPS through `UsbBridge` (loopback
+  port per printer), never by passing the device into the container.
 - Saved scans go through MediaStore of the running user (HSUM: user 10); never hardcode /storage paths.
 - No third-party code: AOSP's BuiltInPrintService and CUPS are protocol references only, nothing is copied.
 - README in English, ending with the Credits section. Commits: no AI attribution lines.

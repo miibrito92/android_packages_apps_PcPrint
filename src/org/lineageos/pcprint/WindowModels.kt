@@ -20,6 +20,11 @@ sealed interface DeviceRef {
     data class Printer(override val id: String) : DeviceRef
 
     data class Scanner(override val id: String) : DeviceRef
+
+    /** The optional printer drivers (CUPS in a Linux container). */
+    data object Drivers : DeviceRef {
+        override val id: String = "drivers"
+    }
 }
 
 sealed interface AppDialog {
@@ -34,6 +39,12 @@ sealed interface AppDialog {
     data class ClearPages(val scanner: ScannerEntry) : AppDialog
 
     data object Shortcuts : AppDialog
+
+    data object InstallDrivers : AppDialog
+
+    data object RemoveDrivers : AppDialog
+
+    data object AddDriverPrinter : AppDialog
 }
 
 sealed interface MenuTarget {
