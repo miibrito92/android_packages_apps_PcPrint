@@ -1,6 +1,6 @@
 # PcPrint ("Printers & scanners")
 
-Printing and scanning for LineageOS for PCs (`lineage_pc_x86_64`), driverless only. Kotlin + Jetpack Compose +
+Printing and scanning for LineageOS for PCs (`lineage_pc_x86_64`): driverless first, with optional printer drivers for printers that need one. Kotlin + Jetpack Compose +
 Material 3 (wallpaper colors), package `org.lineageos.pcprint`, a privileged platform-signed app in `system_ext`.
 
 ![Printers and scanners found on the network.](docs/screenshots/01-printers.png)
