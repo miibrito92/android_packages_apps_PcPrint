@@ -3,6 +3,9 @@
 Printing and scanning for LineageOS for PCs (`lineage_pc_x86_64`), driverless only. Kotlin + Jetpack Compose +
 Material 3 (wallpaper colors), package `org.lineageos.pcprint`, a privileged platform-signed app in `system_ext`.
 
+![Printers and scanners found on the network.](docs/screenshots/01-printers.png)
+![Optional printer drivers, for printers that need one.](docs/screenshots/02-printer-drivers.png)
+
 | Part | Where | What |
 |---|---|---|
 | `PcPrint` | `src/`, `res/`, `etc/` | the print service and the "Printers & scanners" app (`android_app`, `platform_apis`, `certificate: "platform"`, `privileged`) |
