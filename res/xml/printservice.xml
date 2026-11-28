@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings > Printing: "Add printer" opens the app's add dialog; the print dialog's "More options" asks
+     for the quality. -->
+<print-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="org.lineageos.pcprint.MainActivity"
+    android:addPrintersActivity="org.lineageos.pcprint.AddPrinterActivity"
+    android:advancedPrintOptionsActivity="org.lineageos.pcprint.print.AdvancedOptionsActivity"
+    android:vendor="LineageOS" />

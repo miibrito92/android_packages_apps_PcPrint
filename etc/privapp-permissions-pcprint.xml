@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Privileged permissions of PcPrint (system_ext priv-app). -->
+<permissions>
+    <privapp-permissions package="org.lineageos.pcprint">
+        <!-- IPP-over-USB printers: UsbManager.grantPermission for itself, without a dialog. -->
+        <permission name="android.permission.MANAGE_USB" />
+    </privapp-permissions>
+</permissions>

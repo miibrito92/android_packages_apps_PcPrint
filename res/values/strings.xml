@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Printers &amp; scanners</string>
+    <string name="service_name">Printers on the network and USB</string>
+    <string name="options_label">Print options</string>
+
+    <!-- Sidebar and welcome -->
+    <string name="section_printers">Printers</string>
+    <string name="section_scanners">Scanners</string>
+    <string name="sidebar_no_printers">Looking for printers</string>
+    <string name="sidebar_no_scanners">Looking for scanners</string>
+    <string name="scanner_ready">Scanner</string>
+    <string name="welcome_searching">Looking for printers and scanners</string>
+    <string name="welcome_searching_hint">Turn the printer on and connect it to this network or plug it in with USB. You can also add it by its address.</string>
+    <string name="welcome_choose">Choose a printer or scanner</string>
+    <string name="welcome_choose_hint">Pick one on the left to see its status, ink and queue, or to scan.</string>
+
+    <!-- Actions -->
+    <string name="action_add_printer">Add printer</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_more">More</string>
+    <string name="action_test_page">Print test page</string>
+    <string name="action_test_page_sending">Sending test page</string>
+    <string name="action_web_page">Printer web page</string>
+    <string name="action_remove">Remove</string>
+    <string name="action_trust">Trust</string>
+    <string name="action_try_again">Try again</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_cancel_job">Cancel job</string>
+    <string name="action_close">Close</string>
+    <string name="action_done">Done</string>
+    <string name="action_find">Find</string>
+    <string name="action_add">Add</string>
+    <string name="action_open">Open</string>
+    <string name="action_shortcuts">Keyboard shortcuts</string>
+    <string name="action_preview">Preview</string>
+    <string name="action_scan">Scan</string>
+    <string name="action_scan_more">Scan another page</string>
+    <string name="action_save">Save</string>
+    <string name="action_share">Share</string>
+    <string name="action_clear_pages">Discard pages</string>
+    <string name="action_delete_page">Delete page</string>
+    <string name="action_move_back">Move back</string>
+    <string name="action_move_forward">Move forward</string>
+    <string name="action_rotate">Rotate</string>
+    <string name="action_show_glass">Back to the glass</string>
+    <string name="shortcut_next_device">Next printer or scanner</string>
+    <string name="shortcut_previous_device">Previous printer or scanner</string>
+
+    <!-- Printer states and problems -->
+    <string name="state_checking">Checking</string>
+    <string name="state_idle">Ready</string>
+    <string name="state_printing">Printing</string>
+    <string name="state_stopped">Stopped</string>
+    <string name="problem_media_empty">Out of paper. Load paper in the tray.</string>
+    <string name="problem_media_jam">Paper jam. Open the printer and remove the stuck paper.</string>
+    <string name="problem_media_low">Paper is running low.</string>
+    <string name="problem_media_needed">The printer needs paper of another size or type.</string>
+    <string name="problem_toner_empty">Out of toner. Replace the cartridge.</string>
+    <string name="problem_toner_low">Toner is low.</string>
+    <string name="problem_ink_empty">Out of ink. Replace the cartridge.</string>
+    <string name="problem_ink_low">Ink is low.</string>
+    <string name="problem_door_open">A door or cover is open. Close it.</string>
+    <string name="problem_output_full">The output tray is full. Take the pages out.</string>
+    <string name="problem_tray_missing">A paper tray is missing. Put it back.</string>
+    <string name="problem_offline">The printer is offline.</string>
+    <string name="problem_paused">The printer is paused.</string>
+    <string name="problem_shutdown">The printer is turning off.</string>
+    <string name="problem_waste_full">The ink waste box is full. Replace it.</string>
+    <string name="problem_other">The printer reports a problem. Check its screen.</string>
+    <string name="problem_not_accepting">The printer is not taking new jobs right now.</string>
+
+    <!-- Device errors -->
+    <string name="error_unreachable">No answer. Check that it is on and connected.</string>
+    <string name="error_certificate">This printer shows a different security certificate. Trust it only if you changed or reset the printer.</string>
+    <string name="error_refused">The printer refused the request.</string>
+    <string name="error_bad_answer">The printer sent an answer that cannot be read.</string>
+    <string name="error_cancel_job">Could not cancel the job.</string>
+    <string name="error_no_browser">No app can open web pages.</string>
+
+    <!-- Supplies, queue and features -->
+    <string name="section_supplies">Ink and toner</string>
+    <string name="supply_level">%1$d%%</string>
+    <string name="supply_low">Low, %1$d%%</string>
+    <string name="supply_empty">Empty</string>
+    <string name="supply_unknown">Level unknown</string>
+    <string name="section_queue">Print queue</string>
+    <string name="queue_empty">No jobs waiting</string>
+    <string name="job_untitled">Job %1$d</string>
+    <string name="job_pending">Waiting</string>
+    <string name="job_held">On hold</string>
+    <string name="job_printing">Printing</string>
+    <string name="job_stopped">Stopped</string>
+    <string name="job_canceled">Canceled</string>
+    <string name="job_aborted">Failed</string>
+    <string name="job_completed">Printed</string>
+    <string name="section_features">What it can do</string>
+    <string name="feature_connection">Connection</string>
+    <string name="feature_color">Color</string>
+    <string name="feature_color_yes">Color and black and white</string>
+    <string name="feature_color_no">Black and white</string>
+    <string name="feature_duplex">Two-sided</string>
+    <string name="feature_duplex_yes">Yes</string>
+    <string name="feature_duplex_no">No</string>
+    <string name="feature_paper">Paper sizes</string>
+    <string name="feature_formats">Documents</string>
+    <string name="feature_resolution">Resolution</string>
+    <string name="feature_copies">Copies at once</string>
+    <string name="feature_id">Printer ID</string>
+    <string name="format_pdf">PDF</string>
+    <string name="format_pwg">PWG raster</string>
+    <string name="format_urf">Apple raster</string>
+    <string name="connection_usb">USB</string>
+    <string name="connection_network">Network</string>
+    <string name="connection_network_secure">Network, encrypted</string>
+
+    <!-- Messages -->
+    <string name="message_test_page_sent">Test page sent to %1$s.</string>
+    <string name="message_printer_added">%1$s was added.</string>
+    <string name="message_printer_removed">%1$s was removed.</string>
+    <string name="message_scan_saved">Saved in %1$s.</string>
+
+    <!-- Add, remove, trust, cancel -->
+    <string name="add_title">Add a printer</string>
+    <string name="add_hint">Type the address of the printer, as shown on its screen or its network page.</string>
+    <string name="add_address">Address</string>
+    <string name="add_checking">Looking for the printer</string>
+    <string name="add_error_address">This is not a printer address. Example: 192.168.0.20 or ipp://printer.local/ipp/print</string>
+    <string name="add_error_no_printer">No printer answered at this address. Check it and try again.</string>
+    <string name="remove_title">Remove %1$s?</string>
+    <string name="remove_text">You can add it again by its address.</string>
+    <string name="trust_title">Trust the new certificate of %1$s?</string>
+    <string name="trust_text">Do this only if you reset or replaced the printer. Otherwise another device may be pretending to be it.</string>
+    <string name="cancel_job_title">Cancel this job?</string>
+    <string name="cancel_job_text">%1$s will not be printed on %2$s.</string>
+    <string name="clear_pages_text">The scanned pages that were not saved will be lost.</string>
+
+    <!-- Print jobs, in the system print screens -->
+    <string name="job_status_preparing">Preparing</string>
+    <string name="job_status_sending">Sending to the printer</string>
+    <string name="job_error_printer_gone">The printer is not available anymore.</string>
+    <string name="job_error_no_document">The document could not be read.</string>
+    <string name="job_error_format">The printer cannot print this kind of document.</string>
+    <string name="job_error_not_accepting">The printer is not taking jobs. Check its screen.</string>
+    <string name="job_error_busy">The printer is busy. Try again in a moment.</string>
+    <string name="job_error_not_authorized">The printer asks for a login this app does not have.</string>
+    <string name="job_error_refused">The printer refused the job.</string>
+    <string name="job_error_connection">The connection to the printer was lost.</string>
+    <string name="job_error_aborted">The printer stopped the job.</string>
+    <string name="job_error_other">The job could not be printed.</string>
+    <string name="options_quality">Print quality</string>
+    <string name="quality_draft">Draft</string>
+    <string name="quality_normal">Normal</string>
+    <string name="quality_high">High</string>
+
+    <!-- Test page -->
+    <string name="test_page_job_name">Test page</string>
+    <string name="test_page_title">Test page</string>
+    <string name="test_page_hint">The frame, colors and gray steps should look even and sharp.</string>
+    <string name="test_page_printer">Printer: %1$s</string>
+    <string name="test_page_model">Model: %1$s</string>
+    <string name="test_page_paper">Paper: %1$s</string>
+    <string name="test_page_date">Printed on: %1$s</string>
+    <string name="test_page_system">Sent by LineageOS for PCs</string>
+    <string name="test_page_sample">%1$d pt: The quick brown fox jumps over the lazy dog. 0123456789</string>
+
+    <!-- Scanning -->
+    <string name="section_scan_settings">Scan settings</string>
+    <string name="field_source">Source</string>
+    <string name="field_color">Color</string>
+    <string name="field_resolution">Resolution</string>
+    <string name="field_area">Area</string>
+    <string name="field_save_as">Save as</string>
+    <string name="source_flatbed">Glass</string>
+    <string name="source_feeder">Document feeder</string>
+    <string name="source_feeder_duplex">Document feeder, both sides</string>
+    <string name="color_color">Color</string>
+    <string name="color_gray">Gray</string>
+    <string name="color_black_white">Black and white</string>
+    <string name="resolution_dpi">%1$d dpi</string>
+    <string name="area_full">Whole glass</string>
+    <string name="area_a4">A4</string>
+    <string name="area_letter">Letter</string>
+    <string name="area_a5">A5</string>
+    <string name="area_photo">Photo 10 x 15 cm</string>
+    <string name="area_custom">Marked area</string>
+    <string name="save_pdf">PDF, all pages in one file</string>
+    <string name="save_jpeg">JPEG, one image per page</string>
+    <string name="save_png">PNG, one image per page</string>
+    <string name="scan_feeder_empty_hint">Put the pages in the document feeder.</string>
+    <string name="scan_shortcut_hint">%1$s scans one more page.</string>
+    <string name="glass_hint">Preview to see what is on the glass. Drag to mark the area to scan.</string>
+    <string name="page_of">Page %1$d of %2$d</string>
+    <string name="pages_none">No pages yet</string>
+    <string name="pages_hint">Scanned pages show up here. Right-click a page to move, rotate or delete it.</string>
+    <string name="busy_connecting">Connecting to the scanner</string>
+    <string name="busy_preview">Making a preview</string>
+    <string name="busy_scanning">Scanning</string>
+    <string name="busy_saving">Saving</string>
+    <string name="busy_sharing">Getting ready to share</string>
+    <string name="scan_error">The scan did not finish. Try again.</string>
+    <string name="scan_error_preview">The preview did not finish. Try again.</string>
+    <string name="scan_error_feeder_empty">The document feeder is empty. Put the pages in it and try again.</string>
+    <string name="scan_error_save">The pages could not be saved.</string>
+
+    <plurals name="pages_count">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <plurals name="jobs_count">
+        <item quantity="one">%1$d job</item>
+        <item quantity="other">%1$d jobs</item>
+    </plurals>
+    <plurals name="job_pages_done">
+        <item quantity="one">%1$d page printed</item>
+        <item quantity="other">%1$d pages printed</item>
+    </plurals>
+    <plurals name="clear_pages_title">
+        <item quantity="one">Discard %1$d page?</item>
+        <item quantity="other">Discard %1$d pages?</item>
+    </plurals>
+</resources>

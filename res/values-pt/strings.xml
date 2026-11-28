@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Impressoras e scanners</string>
+    <string name="service_name">Impressoras na rede e no USB</string>
+    <string name="options_label">Opções de impressão</string>
+
+    <!-- Sidebar and welcome -->
+    <string name="section_printers">Impressoras</string>
+    <string name="section_scanners">Scanners</string>
+    <string name="sidebar_no_printers">Procurando impressoras</string>
+    <string name="sidebar_no_scanners">Procurando scanners</string>
+    <string name="scanner_ready">Scanner</string>
+    <string name="welcome_searching">Procurando impressoras e scanners</string>
+    <string name="welcome_searching_hint">Ligue a impressora e conecte-a a esta rede ou ao USB. Você também pode adicioná-la pelo endereço.</string>
+    <string name="welcome_choose">Escolha uma impressora ou um scanner</string>
+    <string name="welcome_choose_hint">Selecione um à esquerda para ver o estado, a tinta e a fila, ou para digitalizar.</string>
+
+    <!-- Actions -->
+    <string name="action_add_printer">Adicionar impressora</string>
+    <string name="action_refresh">Atualizar</string>
+    <string name="action_more">Mais</string>
+    <string name="action_test_page">Imprimir página de teste</string>
+    <string name="action_test_page_sending">Enviando página de teste</string>
+    <string name="action_web_page">Página da impressora</string>
+    <string name="action_remove">Remover</string>
+    <string name="action_trust">Confiar</string>
+    <string name="action_try_again">Tentar de novo</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_cancel_job">Cancelar trabalho</string>
+    <string name="action_close">Fechar</string>
+    <string name="action_done">Concluir</string>
+    <string name="action_find">Procurar</string>
+    <string name="action_add">Adicionar</string>
+    <string name="action_open">Abrir</string>
+    <string name="action_shortcuts">Atalhos de teclado</string>
+    <string name="action_preview">Prévia</string>
+    <string name="action_scan">Digitalizar</string>
+    <string name="action_scan_more">Digitalizar outra página</string>
+    <string name="action_save">Salvar</string>
+    <string name="action_share">Compartilhar</string>
+    <string name="action_clear_pages">Descartar páginas</string>
+    <string name="action_delete_page">Excluir página</string>
+    <string name="action_move_back">Mover para trás</string>
+    <string name="action_move_forward">Mover para frente</string>
+    <string name="action_rotate">Girar</string>
+    <string name="action_show_glass">Voltar ao vidro</string>
+    <string name="shortcut_next_device">Próxima impressora ou scanner</string>
+    <string name="shortcut_previous_device">Impressora ou scanner anterior</string>
+
+    <!-- Printer states and problems -->
+    <string name="state_checking">Verificando</string>
+    <string name="state_idle">Pronta</string>
+    <string name="state_printing">Imprimindo</string>
+    <string name="state_stopped">Parada</string>
+    <string name="problem_media_empty">Sem papel. Coloque papel na bandeja.</string>
+    <string name="problem_media_jam">Papel atolado. Abra a impressora e tire o papel preso.</string>
+    <string name="problem_media_low">O papel está acabando.</string>
+    <string name="problem_media_needed">A impressora precisa de papel de outro tamanho ou tipo.</string>
+    <string name="problem_toner_empty">Sem toner. Troque o cartucho.</string>
+    <string name="problem_toner_low">O toner está baixo.</string>
+    <string name="problem_ink_empty">Sem tinta. Troque o cartucho.</string>
+    <string name="problem_ink_low">A tinta está baixa.</string>
+    <string name="problem_door_open">Uma porta ou tampa está aberta. Feche-a.</string>
+    <string name="problem_output_full">A bandeja de saída está cheia. Retire as folhas.</string>
+    <string name="problem_tray_missing">Falta uma bandeja de papel. Coloque-a de volta.</string>
+    <string name="problem_offline">A impressora está desconectada.</string>
+    <string name="problem_paused">A impressora está pausada.</string>
+    <string name="problem_shutdown">A impressora está desligando.</string>
+    <string name="problem_waste_full">A caixa de resíduos de tinta está cheia. Troque-a.</string>
+    <string name="problem_other">A impressora informa um problema. Veja a tela dela.</string>
+    <string name="problem_not_accepting">A impressora não está aceitando novos trabalhos agora.</string>
+
+    <!-- Device errors -->
+    <string name="error_unreachable">Sem resposta. Verifique se está ligada e conectada.</string>
+    <string name="error_certificate">Esta impressora mostra um certificado de segurança diferente. Confie nele apenas se você trocou ou redefiniu a impressora.</string>
+    <string name="error_refused">A impressora recusou o pedido.</string>
+    <string name="error_bad_answer">A impressora enviou uma resposta que não pode ser lida.</string>
+    <string name="error_cancel_job">Não foi possível cancelar o trabalho.</string>
+    <string name="error_no_browser">Nenhum app abre páginas da web.</string>
+
+    <!-- Supplies, queue and features -->
+    <string name="section_supplies">Tinta e toner</string>
+    <string name="supply_level">%1$d%%</string>
+    <string name="supply_low">Baixo, %1$d%%</string>
+    <string name="supply_empty">Vazio</string>
+    <string name="supply_unknown">Nível desconhecido</string>
+    <string name="section_queue">Fila de impressão</string>
+    <string name="queue_empty">Nenhum trabalho na fila</string>
+    <string name="job_untitled">Trabalho %1$d</string>
+    <string name="job_pending">Aguardando</string>
+    <string name="job_held">Retido</string>
+    <string name="job_printing">Imprimindo</string>
+    <string name="job_stopped">Parado</string>
+    <string name="job_canceled">Cancelado</string>
+    <string name="job_aborted">Falhou</string>
+    <string name="job_completed">Impresso</string>
+    <string name="section_features">O que ela faz</string>
+    <string name="feature_connection">Conexão</string>
+    <string name="feature_color">Cor</string>
+    <string name="feature_color_yes">Colorido e preto e branco</string>
+    <string name="feature_color_no">Preto e branco</string>
+    <string name="feature_duplex">Frente e verso</string>
+    <string name="feature_duplex_yes">Sim</string>
+    <string name="feature_duplex_no">Não</string>
+    <string name="feature_paper">Tamanhos de papel</string>
+    <string name="feature_formats">Documentos</string>
+    <string name="feature_resolution">Resolução</string>
+    <string name="feature_copies">Cópias de uma vez</string>
+    <string name="feature_id">ID da impressora</string>
+    <string name="format_pdf">PDF</string>
+    <string name="format_pwg">PWG raster</string>
+    <string name="format_urf">Apple raster</string>
+    <string name="connection_usb">USB</string>
+    <string name="connection_network">Rede</string>
+    <string name="connection_network_secure">Rede, criptografada</string>
+
+    <!-- Messages -->
+    <string name="message_test_page_sent">Página de teste enviada para %1$s.</string>
+    <string name="message_printer_added">%1$s foi adicionada.</string>
+    <string name="message_printer_removed">%1$s foi removida.</string>
+    <string name="message_scan_saved">Salvo em %1$s.</string>
+
+    <!-- Add, remove, trust, cancel -->
+    <string name="add_title">Adicionar uma impressora</string>
+    <string name="add_hint">Digite o endereço da impressora, como aparece na tela dela ou na página de rede.</string>
+    <string name="add_address">Endereço</string>
+    <string name="add_checking">Procurando a impressora</string>
+    <string name="add_error_address">Isto não é um endereço de impressora. Exemplo: 192.168.0.20 ou ipp://impressora.local/ipp/print</string>
+    <string name="add_error_no_printer">Nenhuma impressora respondeu neste endereço. Confira e tente de novo.</string>
+    <string name="remove_title">Remover %1$s?</string>
+    <string name="remove_text">Você pode adicioná-la de novo pelo endereço.</string>
+    <string name="trust_title">Confiar no novo certificado de %1$s?</string>
+    <string name="trust_text">Faça isso apenas se você redefiniu ou trocou a impressora. Caso contrário, outro aparelho pode estar se passando por ela.</string>
+    <string name="cancel_job_title">Cancelar este trabalho?</string>
+    <string name="cancel_job_text">%1$s não será impresso em %2$s.</string>
+    <string name="clear_pages_text">As páginas digitalizadas que não foram salvas serão perdidas.</string>
+
+    <!-- Print jobs, in the system print screens -->
+    <string name="job_status_preparing">Preparando</string>
+    <string name="job_status_sending">Enviando para a impressora</string>
+    <string name="job_error_printer_gone">A impressora não está mais disponível.</string>
+    <string name="job_error_no_document">Não foi possível ler o documento.</string>
+    <string name="job_error_format">A impressora não imprime este tipo de documento.</string>
+    <string name="job_error_not_accepting">A impressora não está aceitando trabalhos. Veja a tela dela.</string>
+    <string name="job_error_busy">A impressora está ocupada. Tente de novo daqui a pouco.</string>
+    <string name="job_error_not_authorized">A impressora pede um login que este app não tem.</string>
+    <string name="job_error_refused">A impressora recusou o trabalho.</string>
+    <string name="job_error_connection">A conexão com a impressora caiu.</string>
+    <string name="job_error_aborted">A impressora interrompeu o trabalho.</string>
+    <string name="job_error_other">Não foi possível imprimir o trabalho.</string>
+    <string name="options_quality">Qualidade de impressão</string>
+    <string name="quality_draft">Rascunho</string>
+    <string name="quality_normal">Normal</string>
+    <string name="quality_high">Alta</string>
+
+    <!-- Test page -->
+    <string name="test_page_job_name">Página de teste</string>
+    <string name="test_page_title">Página de teste</string>
+    <string name="test_page_hint">A moldura, as cores e os tons de cinza devem sair uniformes e nítidos.</string>
+    <string name="test_page_printer">Impressora: %1$s</string>
+    <string name="test_page_model">Modelo: %1$s</string>
+    <string name="test_page_paper">Papel: %1$s</string>
+    <string name="test_page_date">Impressa em: %1$s</string>
+    <string name="test_page_system">Enviada pelo LineageOS for PCs</string>
+    <string name="test_page_sample">%1$d pt: Um pequeno jabuti xereta viu dez cegonhas felizes. 0123456789</string>
+
+    <!-- Scanning -->
+    <string name="section_scan_settings">Configurações</string>
+    <string name="field_source">Origem</string>
+    <string name="field_color">Cor</string>
+    <string name="field_resolution">Resolução</string>
+    <string name="field_area">Área</string>
+    <string name="field_save_as">Salvar como</string>
+    <string name="source_flatbed">Vidro</string>
+    <string name="source_feeder">Alimentador de documentos</string>
+    <string name="source_feeder_duplex">Alimentador, frente e verso</string>
+    <string name="color_color">Colorido</string>
+    <string name="color_gray">Tons de cinza</string>
+    <string name="color_black_white">Preto e branco</string>
+    <string name="resolution_dpi">%1$d dpi</string>
+    <string name="area_full">Vidro inteiro</string>
+    <string name="area_a4">A4</string>
+    <string name="area_letter">Carta</string>
+    <string name="area_a5">A5</string>
+    <string name="area_photo">Foto 10 x 15 cm</string>
+    <string name="area_custom">Área marcada</string>
+    <string name="save_pdf">PDF, todas as páginas em um arquivo</string>
+    <string name="save_jpeg">JPEG, uma imagem por página</string>
+    <string name="save_png">PNG, uma imagem por página</string>
+    <string name="scan_feeder_empty_hint">Coloque as folhas no alimentador de documentos.</string>
+    <string name="scan_shortcut_hint">%1$s digitaliza mais uma página.</string>
+    <string name="glass_hint">Faça uma prévia para ver o que está no vidro. Arraste para marcar a área a digitalizar.</string>
+    <string name="page_of">Página %1$d de %2$d</string>
+    <string name="pages_none">Nenhuma página ainda</string>
+    <string name="pages_hint">As páginas digitalizadas aparecem aqui. Clique com o botão direito numa página para mover, girar ou excluir.</string>
+    <string name="busy_connecting">Conectando ao scanner</string>
+    <string name="busy_preview">Fazendo a prévia</string>
+    <string name="busy_scanning">Digitalizando</string>
+    <string name="busy_saving">Salvando</string>
+    <string name="busy_sharing">Preparando para compartilhar</string>
+    <string name="scan_error">A digitalização não terminou. Tente de novo.</string>
+    <string name="scan_error_preview">A prévia não terminou. Tente de novo.</string>
+    <string name="scan_error_feeder_empty">O alimentador de documentos está vazio. Coloque as folhas e tente de novo.</string>
+    <string name="scan_error_save">Não foi possível salvar as páginas.</string>
+
+    <plurals name="pages_count">
+        <item quantity="one">%1$d página</item>
+        <item quantity="other">%1$d páginas</item>
+    </plurals>
+    <plurals name="jobs_count">
+        <item quantity="one">%1$d trabalho</item>
+        <item quantity="other">%1$d trabalhos</item>
+    </plurals>
+    <plurals name="job_pages_done">
+        <item quantity="one">%1$d página impressa</item>
+        <item quantity="other">%1$d páginas impressas</item>
+    </plurals>
+    <plurals name="clear_pages_title">
+        <item quantity="one">Descartar %1$d página?</item>
+        <item quantity="other">Descartar %1$d páginas?</item>
+    </plurals>
+</resources>

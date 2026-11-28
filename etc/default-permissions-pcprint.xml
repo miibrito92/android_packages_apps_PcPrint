@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Runtime permissions PcPrint holds by default: the local network, where printers and scanners are. -->
+<exceptions>
+    <exception package="org.lineageos.pcprint">
+        <permission name="android.permission.ACCESS_LOCAL_NETWORK" fixed="false" />
+    </exception>
+</exceptions>

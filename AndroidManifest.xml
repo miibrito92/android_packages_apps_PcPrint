@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Printers & scanners: a print service for IPP Everywhere / AirPrint printers on the network and on USB
+     (IPP over USB), and the app that shows them and scans with eSCL. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.lineageos.pcprint">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 17 blocks LAN addresses to apps without it; granted by default (default-permissions). -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Privileged: grants itself access to IPP-over-USB printers instead of asking (UsbManager.grantPermission). -->
+    <uses-permission android:name="android.permission.MANAGE_USB" />
+
+    <uses-feature android:name="android.software.print" android:required="false" />
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
+
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="http" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="*/*" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".PrintApplication"
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:allowBackup="false"
+        android:theme="@style/Theme.PcPrint">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize"
+            android:configChanges="density|fontScale|keyboard|keyboardHidden|layoutDirection|locale|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode">
+            <layout
+                android:defaultWidth="1180dp"
+                android:defaultHeight="760dp"
+                android:minWidth="720dp"
+                android:minHeight="480dp" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Settings > Printing > Add printer. -->
+        <activity-alias
+            android:name=".AddPrinterActivity"
+            android:targetActivity=".MainActivity"
+            android:exported="true"
+            android:permission="android.permission.START_PRINT_SERVICE_CONFIG_ACTIVITY" />
+
+        <activity
+            android:name=".print.AdvancedOptionsActivity"
+            android:exported="true"
+            android:label="@string/options_label"
+            android:permission="android.permission.START_PRINT_SERVICE_CONFIG_ACTIVITY"
+            android:theme="@style/Theme.PcPrint.Options" />
+
+        <service
+            android:name=".print.PcPrintService"
+            android:exported="true"
+            android:label="@string/service_name"
+            android:permission="android.permission.BIND_PRINT_SERVICE">
+            <intent-filter>
+                <action android:name="android.printservice.PrintService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.printservice"
+                android:resource="@xml/printservice" />
+        </service>
+
+        <provider
+            android:name=".ShareProvider"
+            android:authorities="org.lineageos.pcprint.share"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>
