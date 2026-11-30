@@ -1,7 +1,9 @@
 package org.lineageos.pcprint
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
+import android.view.WindowInsetsController
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.ViewModelProvider
@@ -49,5 +51,17 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_DEVICE = "org.lineageos.pcprint.extra.DEVICE"
         const val ADD_PRINTER_ALIAS = "org.lineageos.pcprint.AddPrinterActivity"
+    }
+
+    // These activities declare uiMode in configChanges, so a theme switch does not recreate them and the
+    // caption the shell draws (it reads the window's light/dark system bars appearance, set once from
+    // the theme at creation) would keep the old color. Update it by hand on a live switch.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val isNight = newConfig.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val light = WindowInsetsController.APPEARANCE_LIGHT_CAPTION_BARS or
+            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+            WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        window.insetsController?.setSystemBarsAppearance(if (isNight) 0 else light, light)
     }
 }
