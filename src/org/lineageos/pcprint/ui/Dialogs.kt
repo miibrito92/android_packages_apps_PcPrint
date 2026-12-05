@@ -1,5 +1,6 @@
 package org.lineageos.pcprint.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,17 +12,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Print
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -32,12 +36,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import org.lineageos.pcprint.AppDialog
 import org.lineageos.pcprint.MainViewModel
@@ -72,61 +80,63 @@ private fun AddPrinterDialog(vm: MainViewModel) {
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     DisposableEffect(Unit) { onDispose { vm.isTyping = false } }
     val found = state.found
-    AlertDialog(
-        onDismissRequest = { vm.dialog = null },
-        icon = { Icon(Icons.Filled.Print, contentDescription = null) },
-        title = { Text(stringResource(R.string.add_title)) },
-        text = {
-            Column(Modifier.widthIn(min = 420.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.add_hint), style = MaterialTheme.typography.bodyMedium)
-                OutlinedTextField(
-                    value = state.address,
-                    onValueChange = vm::setAddress,
-                    singleLine = true,
-                    label = { Text(stringResource(R.string.add_address)) },
-                    placeholder = { Text("ipp://192.168.0.20/ipp/print") },
-                    isError = state.error != null,
-                    supportingText = state.error?.let { error -> { Text(stringResource(error)) } },
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                    keyboardActions = KeyboardActions(onGo = { if (found == null) vm.checkAddress() else vm.confirmAddPrinter() }),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { vm.isTyping = it.isFocused },
-                )
-                if (state.isChecking) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Text(stringResource(R.string.add_checking))
-                    }
-                }
-                found?.let { description ->
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = statusColors().ok)
-                        Spacer(Modifier.width(12.dp))
-                        Column {
-                            Text(description.info.ifBlank { description.name }.ifBlank { description.makeAndModel }, style = MaterialTheme.typography.titleSmall)
-                            if (description.makeAndModel.isNotBlank()) {
-                                Text(description.makeAndModel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
+    DialogFrame(
+        onDismiss = { vm.dialog = null },
+        icon = Icons.Filled.Print,
+        title = stringResource(R.string.add_title),
+        modifier = Modifier.widthIn(min = 440.dp),
+        confirm = {
             if (found == null) {
-                TextButton(onClick = vm::checkAddress, enabled = state.address.isNotBlank() && !state.isChecking) { Text(stringResource(R.string.action_find)) }
+                DialogButton(stringResource(R.string.action_find), enabled = state.address.isNotBlank() && !state.isChecking, onClick = vm::checkAddress)
             } else {
-                TextButton(onClick = vm::confirmAddPrinter) { Text(stringResource(R.string.action_add)) }
+                DialogButton(stringResource(R.string.action_add), onClick = vm::confirmAddPrinter)
             }
         },
-        dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text(stringResource(R.string.action_cancel)) } },
-    )
+        dismiss = { TextButton(onClick = { vm.dialog = null }) { Text(stringResource(R.string.action_cancel)) } },
+    ) {
+        Text(stringResource(R.string.add_hint), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(
+            value = state.address,
+            onValueChange = vm::setAddress,
+            singleLine = true,
+            shape = FIELD_SHAPE,
+            label = { Text(stringResource(R.string.add_address)) },
+            placeholder = { Text("ipp://192.168.0.20/ipp/print") },
+            isError = state.error != null,
+            supportingText = state.error?.let { error -> { Text(stringResource(error)) } },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+            keyboardActions = KeyboardActions(onGo = { if (found == null) vm.checkAddress() else vm.confirmAddPrinter() }),
+            modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { vm.isTyping = it.isFocused },
+        )
+        if (state.isChecking) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                Text(stringResource(R.string.add_checking), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        found?.let { description ->
+            Row(
+                Modifier.fillMaxWidth().clip(TILE_SHAPE).background(MaterialTheme.colorScheme.surfaceContainerLow).padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                IconTile(Icons.Filled.CheckCircle, Accent.PRIMARY, size = 40.dp, shape = CircleShape)
+                Column {
+                    Text(description.info.ifBlank { description.name }.ifBlank { description.makeAndModel }, style = MaterialTheme.typography.titleSmall)
+                    if (description.makeAndModel.isNotBlank()) {
+                        Text(description.makeAndModel, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @Composable
 private fun RemovePrinterDialog(vm: MainViewModel, dialog: AppDialog.RemovePrinter) {
     ConfirmDialog(
         vm,
+        icon = Icons.Filled.Delete,
         title = stringResource(R.string.remove_title, dialog.entry.name),
         text = stringResource(if (dialog.entry.origin == Origin.DRIVER) R.string.remove_queue_text else R.string.remove_text),
         confirm = stringResource(R.string.action_remove),
@@ -138,6 +148,7 @@ private fun RemovePrinterDialog(vm: MainViewModel, dialog: AppDialog.RemovePrint
 private fun TrustDialog(vm: MainViewModel, dialog: AppDialog.TrustCertificate) {
     ConfirmDialog(
         vm,
+        icon = Icons.Filled.Lock,
         title = stringResource(R.string.trust_title, dialog.name),
         text = stringResource(R.string.trust_text),
         confirm = stringResource(R.string.action_trust),
@@ -149,6 +160,7 @@ private fun TrustDialog(vm: MainViewModel, dialog: AppDialog.TrustCertificate) {
 private fun CancelJobDialog(vm: MainViewModel, dialog: AppDialog.CancelJob) {
     ConfirmDialog(
         vm,
+        icon = Icons.Filled.Close,
         title = stringResource(R.string.cancel_job_title),
         text = stringResource(R.string.cancel_job_text, dialog.job.name.ifBlank { stringResource(R.string.job_untitled, dialog.job.id) }, dialog.entry.name),
         confirm = stringResource(R.string.action_cancel_job),
@@ -161,6 +173,7 @@ private fun ClearPagesDialog(vm: MainViewModel, dialog: AppDialog.ClearPages) {
     val count = vm.stateOf(dialog.scanner).pages.pages.size
     ConfirmDialog(
         vm,
+        icon = Icons.Filled.DeleteSweep,
         title = pluralStringResource(R.plurals.clear_pages_title, count, count),
         text = stringResource(R.string.clear_pages_text),
         confirm = stringResource(R.string.action_clear_pages),
@@ -172,6 +185,7 @@ private fun ClearPagesDialog(vm: MainViewModel, dialog: AppDialog.ClearPages) {
 private fun InstallDriversDialog(vm: MainViewModel) {
     ConfirmDialog(
         vm,
+        icon = Icons.Filled.Download,
         title = stringResource(R.string.install_drivers_title),
         text = stringResource(R.string.install_drivers_text),
         confirm = stringResource(R.string.action_install_drivers),
@@ -183,6 +197,7 @@ private fun InstallDriversDialog(vm: MainViewModel) {
 private fun RemoveDriversDialog(vm: MainViewModel) {
     ConfirmDialog(
         vm,
+        icon = Icons.Filled.Delete,
         title = stringResource(R.string.remove_drivers_title),
         text = stringResource(R.string.remove_drivers_text),
         confirm = stringResource(R.string.action_remove_drivers),
@@ -191,24 +206,23 @@ private fun RemoveDriversDialog(vm: MainViewModel) {
 }
 
 @Composable
-private fun ConfirmDialog(vm: MainViewModel, title: String, text: String, confirm: String, isDanger: Boolean, onConfirm: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    AlertDialog(
-        onDismissRequest = { vm.dialog = null },
-        icon = { if (isDanger) Icon(Icons.Filled.Error, contentDescription = null, tint = colors.error) },
-        title = { Text(title) },
-        text = { Text(text) },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    vm.dialog = null
-                    onConfirm()
-                },
-                colors = if (isDanger) ButtonDefaults.textButtonColors(contentColor = colors.error) else ButtonDefaults.textButtonColors(),
-            ) { Text(confirm) }
+private fun ConfirmDialog(vm: MainViewModel, icon: ImageVector, title: String, text: String, confirm: String, isDanger: Boolean, onConfirm: () -> Unit) {
+    DialogFrame(
+        onDismiss = { vm.dialog = null },
+        icon = icon,
+        title = title,
+        accent = Accent.ERROR.takeIf { isDanger } ?: Accent.PRIMARY,
+        modifier = Modifier.widthIn(min = 380.dp),
+        confirm = {
+            DialogButton(confirm, isDanger = isDanger) {
+                vm.dialog = null
+                onConfirm()
+            }
         },
-        dismissButton = { TextButton(onClick = { vm.dialog = null }) { Text(stringResource(R.string.action_cancel)) } },
-    )
+        dismiss = { TextButton(onClick = { vm.dialog = null }) { Text(stringResource(R.string.action_cancel)) } },
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    }
 }
 
 /** The keyboard shortcuts, from the same table the window uses. */
@@ -232,19 +246,22 @@ private val SHORTCUT_NAMES: Map<AppCommand, Int> = mapOf(
 
 @Composable
 private fun ShortcutsDialog(vm: MainViewModel) {
-    AlertDialog(
-        onDismissRequest = { vm.dialog = null },
-        title = { Text(stringResource(R.string.action_shortcuts)) },
-        text = {
-            Column(Modifier.widthIn(min = 420.dp).heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
-                SHORTCUT_NAMES.forEach { (command, name) ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                        Text(stringResource(name), modifier = Modifier.weight(1f))
-                        Text(Shortcuts.labelFor(command).orEmpty(), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+    DialogFrame(
+        onDismiss = { vm.dialog = null },
+        icon = Icons.Filled.Keyboard,
+        title = stringResource(R.string.action_shortcuts),
+        modifier = Modifier.widthIn(min = 440.dp),
+        confirm = { DialogButton(stringResource(R.string.action_close)) { vm.dialog = null } },
+    ) {
+        Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            SHORTCUT_NAMES.forEach { (command, name) ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(name), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Shortcuts.labelFor(command).orEmpty().split("+").filter { it.isNotBlank() }.forEach { KeyCap(it) }
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = { vm.dialog = null }) { Text(stringResource(R.string.action_close)) } },
-    )
+        }
+    }
 }

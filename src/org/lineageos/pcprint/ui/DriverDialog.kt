@@ -1,9 +1,11 @@
 package org.lineageos.pcprint.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -18,7 +20,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -67,28 +68,44 @@ fun AddDriverPrinterDialog(vm: MainViewModel) {
         WizardStep.DRIVER to (state.driver != null && !state.isLoadingDrivers),
         WizardStep.NAME to !state.isAdding,
     ).getValue(state.step)
-    AlertDialog(
-        onDismissRequest = { if (!state.isAdding) vm.dialog = null },
-        icon = { Icon(Icons.Filled.Extension, contentDescription = null) },
-        title = { Text(stringResource(STEP_TITLES.getValue(state.step))) },
-        text = {
-            Column(Modifier.widthIn(min = 480.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                STEP_BODIES.getValue(state.step)(vm, state)
-                state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
-            }
+    DialogFrame(
+        onDismiss = { if (!state.isAdding) vm.dialog = null },
+        icon = Icons.Filled.Extension,
+        title = stringResource(STEP_TITLES.getValue(state.step)),
+        accent = Accent.TERTIARY,
+        modifier = Modifier.widthIn(min = 500.dp),
+        confirm = {
+            DialogButton(stringResource(if (state.step == WizardStep.NAME) R.string.action_add else R.string.action_next), enabled = canGoOn, onClick = wizard::next)
         },
-        confirmButton = {
-            TextButton(onClick = wizard::next, enabled = canGoOn) {
-                Text(stringResource(if (state.step == WizardStep.NAME) R.string.action_add else R.string.action_next))
-            }
-        },
-        dismissButton = {
+        dismiss = {
             Row {
                 if (state.step != WizardStep.DEVICE) TextButton(onClick = wizard::back, enabled = !state.isAdding) { Text(stringResource(R.string.action_back)) }
                 TextButton(onClick = { vm.dialog = null }, enabled = !state.isAdding) { Text(stringResource(R.string.action_cancel)) }
             }
         },
-    )
+    ) {
+        StepIndicator(state.step)
+        STEP_BODIES.getValue(state.step)(vm, state)
+        state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+    }
+}
+
+/** Three segments, filled up to the current step, and its number. */
+@Composable
+private fun StepIndicator(step: WizardStep) {
+    val colors = MaterialTheme.colorScheme
+    val steps = WizardStep.entries
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            steps.forEach { item ->
+                Box(
+                    Modifier.weight(1f).height(4.dp).clip(PILL_SHAPE)
+                        .background(colors.primary.takeIf { item.ordinal <= step.ordinal } ?: colors.surfaceContainerHighest),
+                )
+            }
+        }
+        Text(stringResource(R.string.wizard_step, step.ordinal + 1, steps.size), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+    }
 }
 
 @Composable
@@ -117,6 +134,7 @@ private fun DeviceStep(vm: MainViewModel, state: WizardState) {
         value = state.address,
         onValueChange = wizard::setAddress,
         singleLine = true,
+        shape = FIELD_SHAPE,
         label = { Text(stringResource(R.string.wizard_address)) },
         placeholder = { Text("192.168.0.30") },
         modifier = Modifier.fillMaxWidth().onFocusChanged { vm.isTyping = it.isFocused },
@@ -137,6 +155,7 @@ private fun DriverStep(vm: MainViewModel, state: WizardState) {
         value = state.query,
         onValueChange = wizard::setQuery,
         singleLine = true,
+        shape = FIELD_SHAPE,
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         label = { Text(stringResource(R.string.wizard_search)) },
         modifier = Modifier.fillMaxWidth().onFocusChanged { vm.isTyping = it.isFocused },
@@ -168,6 +187,7 @@ private fun NameStep(vm: MainViewModel, state: WizardState) {
         value = state.name,
         onValueChange = vm.driverWizard::setName,
         singleLine = true,
+        shape = FIELD_SHAPE,
         label = { Text(stringResource(R.string.wizard_name)) },
         enabled = !state.isAdding,
         modifier = Modifier.fillMaxWidth().onFocusChanged { vm.isTyping = it.isFocused },
@@ -183,14 +203,8 @@ private fun ListLabel(text: Int) {
 
 @Composable
 private fun ChoiceRow(isSelected: Boolean, onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clip(FIELD_SHAPE)
-            .background(if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
-            .clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = isSelected, onClick = onClick)
-        Spacer(Modifier.width(4.dp))
+    HoverRow(onClick = onClick, isSelected = isSelected, padding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+        RadioButton(selected = isSelected, onClick = null)
         content()
     }
 }

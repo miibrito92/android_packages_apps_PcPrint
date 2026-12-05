@@ -48,6 +48,9 @@
     <string name="shortcut_previous_device">Previous printer or scanner</string>
 
     <!-- Printer states and problems -->
+    <string name="stat_status">Status</string>
+    <string name="state_offline">Offline</string>
+    <string name="wizard_step">Step %1$d of %2$d</string>
     <string name="state_checking">Checking</string>
     <string name="state_idle">Ready</string>
     <string name="state_printing">Printing</string>

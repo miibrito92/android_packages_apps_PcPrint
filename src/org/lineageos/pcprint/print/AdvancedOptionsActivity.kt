@@ -7,7 +7,16 @@ import android.print.PrinterInfo
 import android.printservice.PrintService
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material3.Button
+import androidx.compose.ui.text.font.FontWeight
+import org.lineageos.pcprint.ui.Accent
+import org.lineageos.pcprint.ui.HoverRow
+import org.lineageos.pcprint.ui.IconTile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,19 +59,21 @@ class AdvancedOptionsActivity : ComponentActivity() {
         setContent {
             PrintTheme {
                 var chosen by remember { mutableIntStateOf(initial) }
-                Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.extraLarge) {
-                    Column(Modifier.widthIn(min = 320.dp).padding(24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.options_quality), style = MaterialTheme.typography.titleLarge)
+                Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = RoundedCornerShape(28.dp)) {
+                    Column(Modifier.widthIn(min = 340.dp).padding(24.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Row(Modifier.padding(bottom = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            IconTile(Icons.Filled.Tune, Accent.PRIMARY, size = 44.dp, shape = CircleShape)
+                            Text(stringResource(R.string.options_quality), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                        }
                         qualities.forEach { q ->
-                            Row(Modifier.fillMaxWidth().clickable { chosen = q }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                RadioButton(selected = chosen == q, onClick = { chosen = q })
-                                Spacer(Modifier.width(8.dp))
-                                Text(stringResource(labels.getValue(q)))
+                            HoverRow(onClick = { chosen = q }, isSelected = chosen == q, padding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)) {
+                                RadioButton(selected = chosen == q, onClick = null)
+                                Text(stringResource(labels.getValue(q)), style = MaterialTheme.typography.bodyLarge)
                             }
                         }
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                             TextButton(onClick = ::finish) { Text(stringResource(R.string.action_cancel)) }
-                            TextButton(onClick = { save(job, chosen) }) { Text(stringResource(R.string.action_done)) }
+                            Button(onClick = { save(job, chosen) }) { Text(stringResource(R.string.action_done)) }
                         }
                     }
                 }

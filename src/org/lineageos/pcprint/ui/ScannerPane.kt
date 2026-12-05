@@ -22,6 +22,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.filled.Usb
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -70,6 +74,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -85,6 +90,7 @@ import org.lineageos.pcprint.ScannerState
 import org.lineageos.pcprint.Texts
 import org.lineageos.pcprint.core.AppCommand
 import org.lineageos.pcprint.core.AreaPreset
+import org.lineageos.pcprint.core.Origin
 import org.lineageos.pcprint.core.SaveFormat
 import org.lineageos.pcprint.core.ScanChoices
 import org.lineageos.pcprint.core.ScanPlanner
@@ -97,8 +103,8 @@ import org.lineageos.pcprint.core.escl.ScanSource
 import org.lineageos.pcprint.scan.Images
 import org.lineageos.pcprint.scan.ScanPage
 
-private const val SETTINGS_WIDTH = 300
-private const val PAGES_HEIGHT = 228
+private const val SETTINGS_WIDTH = 320
+private const val PAGES_HEIGHT = 232
 private const val LARGE_PAGE = 1800
 
 private val SOURCE_NAMES: Map<ScanSource, Int> = mapOf(
@@ -132,6 +138,9 @@ private val BUSY_TEXTS: Map<ScanBusy, Int> = mapOf(
     ScanBusy.SHARE to R.string.busy_sharing,
 )
 
+private const val WIDE_PANE = 940
+private const val NARROW_GLASS_HEIGHT = 380
+
 /** A scanner: its settings on the left, the glass with the preview and the area, the scanned pages below. */
 @Composable
 fun ScannerPane(vm: MainViewModel, entry: ScannerEntry) {
@@ -141,37 +150,68 @@ fun ScannerPane(vm: MainViewModel, entry: ScannerEntry) {
     if (caps == null) return ScannerProblem(vm, entry, state)
     val choices = state.choices ?: return ScannerProblem(vm, entry, state)
     val input = caps.sources[choices.source] ?: return ScannerProblem(vm, entry, state)
-    Row(Modifier.fillMaxSize()) {
-        ScanSettingsColumn(vm, entry, state, choices, input)
-        VerticalDivider()
-        Column(Modifier.weight(1f).fillMaxHeight()) {
-            Box(Modifier.weight(1f).fillMaxWidth().padding(16.dp)) {
-                GlassArea(vm, entry, state, choices, input)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth >= WIDE_PANE.dp) WideScanner(vm, entry, state, choices, input) else NarrowScanner(vm, entry, state, choices, input)
+    }
+}
+
+@Composable
+private fun WideScanner(vm: MainViewModel, entry: ScannerEntry, state: ScannerState, choices: ScanChoices, input: InputCaps) {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Column(Modifier.widthIn(max = PAGE_MAX_WIDTH).fillMaxSize().padding(PAGE_PADDING), verticalArrangement = Arrangement.spacedBy(GAP)) {
+            ScannerHeader(vm, entry, state)
+            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GAP)) {
+                ScanSettingsCard(vm, entry, state, choices, input, Modifier.width(SETTINGS_WIDTH.dp).fillMaxHeight(), isScrolling = true)
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(GAP)) {
+                    GlassCard(vm, entry, state, choices, input, Modifier.weight(1f))
+                    PagesCard(vm, entry, state)
+                }
             }
-            PagesBar(vm, entry, state)
         }
     }
 }
 
 @Composable
+private fun NarrowScanner(vm: MainViewModel, entry: ScannerEntry, state: ScannerState, choices: ScanChoices, input: InputCaps) {
+    ScrollingPage {
+        ScannerHeader(vm, entry, state)
+        ScanSettingsCard(vm, entry, state, choices, input, Modifier, isScrolling = false)
+        GlassCard(vm, entry, state, choices, input, Modifier.height(NARROW_GLASS_HEIGHT.dp))
+        PagesCard(vm, entry, state)
+    }
+}
+
+@Composable
+private fun ScannerHeader(vm: MainViewModel, entry: ScannerEntry, state: ScannerState) {
+    val colors = statusColors()
+    val dot = if (state.error != null) colors.error else colors.ok.takeIf { state.caps != null } ?: colors.unknown
+    PageHeader(
+        entry.name,
+        entry.model.ifBlank { null }?.takeIf { it != entry.name },
+        leading = {
+            DeviceIcon(Icons.Filled.Usb.takeIf { entry.origin == Origin.USB } ?: Icons.Filled.DocumentScanner, dot, Accent.PRIMARY)
+        },
+        actions = { HeaderActions(vm, null) },
+    )
+}
+
+@Composable
 private fun ScannerProblem(vm: MainViewModel, entry: ScannerEntry, state: ScannerState) {
-    CenteredColumn {
-        val error = state.error
-        if (error == null) {
-            CircularProgressIndicator()
-            Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.busy_connecting), style = MaterialTheme.typography.titleMedium)
-            return@CenteredColumn
-        }
-        IconBadge(if (error == DeviceError.CERTIFICATE_CHANGED) Icons.Filled.Lock else Icons.Filled.WifiOff, size = 80)
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(Texts.DEVICE_ERRORS.getValue(error)), style = MaterialTheme.typography.titleMedium)
-        Spacer(Modifier.height(16.dp))
-        val key = state.certificateKey
-        if (error == DeviceError.CERTIFICATE_CHANGED && key != null) {
-            FilledTonalButton(onClick = { vm.dialog = AppDialog.TrustCertificate(key, entry.name) }) { Text(stringResource(R.string.action_trust)) }
-        } else {
-            FilledTonalButton(onClick = { vm.loadScanner(entry) }) { Text(stringResource(R.string.action_try_again)) }
+    val error = state.error ?: return LoadingState(stringResource(R.string.busy_connecting))
+    val key = state.certificateKey
+    val isCertificate = error == DeviceError.CERTIFICATE_CHANGED
+    ScrollingPage {
+        ScannerHeader(vm, entry, state)
+        ContentCard {
+            EmptyState(
+                Icons.Filled.Lock.takeIf { isCertificate } ?: Icons.Filled.WifiOff,
+                stringResource(Texts.DEVICE_ERRORS.getValue(error)),
+                accent = Accent.ERROR,
+            ) {
+                FilledTonalButton(
+                    onClick = { key.takeIf { isCertificate }?.let { vm.dialog = AppDialog.TrustCertificate(it, entry.name) } ?: vm.loadScanner(entry) },
+                ) { Text(stringResource(R.string.action_trust.takeIf { isCertificate && key != null } ?: R.string.action_try_again)) }
+            }
         }
     }
 }
@@ -179,58 +219,73 @@ private fun ScannerProblem(vm: MainViewModel, entry: ScannerEntry, state: Scanne
 // Settings.
 
 @Composable
-private fun ScanSettingsColumn(vm: MainViewModel, entry: ScannerEntry, state: ScannerState, choices: ScanChoices, input: InputCaps) {
+private fun ScanSettingsCard(
+    vm: MainViewModel,
+    entry: ScannerEntry,
+    state: ScannerState,
+    choices: ScanChoices,
+    input: InputCaps,
+    modifier: Modifier,
+    isScrolling: Boolean,
+) {
     val caps = state.caps ?: return
     val isFree = state.busy == null
-    Column(
-        Modifier.width(SETTINGS_WIDTH.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Text(stringResource(R.string.section_scan_settings), style = MaterialTheme.typography.titleMedium)
-        val sources = ScanSource.entries.filter { it in caps.sources }
-        ChoiceField(stringResource(R.string.field_source), choices.source, sources, { stringResource(SOURCE_NAMES.getValue(it)) }, isFree) {
-            vm.setChoices(entry, choices.copy(source = it))
+    val scroll = Modifier.verticalScroll(rememberScrollState()).takeIf { isScrolling } ?: Modifier
+    Surface(modifier, shape = CARD_SHAPE, color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.then(scroll).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            CardHeader(stringResource(R.string.section_scan_settings), icon = Icons.Filled.Tune, accent = Accent.SECONDARY)
+            val sources = ScanSource.entries.filter { it in caps.sources }
+            ChoiceField(stringResource(R.string.field_source), choices.source, sources, { stringResource(SOURCE_NAMES.getValue(it)) }, isFree) {
+                vm.setChoices(entry, choices.copy(source = it))
+            }
+            ChoiceField(stringResource(R.string.field_color), choices.colorMode, input.colorModes, { stringResource(COLOR_NAMES.getValue(it)) }, isFree) {
+                vm.setChoices(entry, choices.copy(colorMode = it))
+            }
+            ChoiceField(stringResource(R.string.field_resolution), choices.resolution, input.resolutions, { stringResource(R.string.resolution_dpi, it) }, isFree) {
+                vm.setChoices(entry, choices.copy(resolution = it))
+            }
+            val areas = AreaPreset.entries.filter { it != AreaPreset.CUSTOM || choices.area == AreaPreset.CUSTOM }
+            ChoiceField(stringResource(R.string.field_area), choices.area, areas, { stringResource(AREA_NAMES.getValue(it)) }, isFree) {
+                vm.setChoices(entry, choices.copy(area = it, selection = Selection.ALL))
+            }
+            ChoiceField(stringResource(R.string.field_save_as), choices.saveFormat, SaveFormat.entries, { stringResource(FORMAT_NAMES.getValue(it)) }, isFree) {
+                vm.setChoices(entry, choices.copy(saveFormat = it))
+            }
+            if (choices.source != ScanSource.FLATBED && state.feederHasPaper == false) {
+                Text(stringResource(R.string.scan_feeder_empty_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Spacer(Modifier.height(4.dp))
+            OutlinedButton(
+                onClick = { vm.preview(entry) },
+                enabled = isFree && ScanSource.FLATBED in caps.sources,
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+            ) {
+                Icon(Icons.Filled.Preview, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.action_preview))
+            }
+            Button(onClick = { vm.scan(entry) }, enabled = isFree, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+                Icon(Icons.Filled.DocumentScanner, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(if (state.pages.isEmpty) R.string.action_scan else R.string.action_scan_more))
+            }
+            Text(
+                stringResource(R.string.scan_shortcut_hint, Shortcuts.labelFor(AppCommand.SCAN).orEmpty()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        ChoiceField(stringResource(R.string.field_color), choices.colorMode, input.colorModes, { stringResource(COLOR_NAMES.getValue(it)) }, isFree) {
-            vm.setChoices(entry, choices.copy(colorMode = it))
-        }
-        ChoiceField(stringResource(R.string.field_resolution), choices.resolution, input.resolutions, { stringResource(R.string.resolution_dpi, it) }, isFree) {
-            vm.setChoices(entry, choices.copy(resolution = it))
-        }
-        val areas = AreaPreset.entries.filter { it != AreaPreset.CUSTOM || choices.area == AreaPreset.CUSTOM }
-        ChoiceField(stringResource(R.string.field_area), choices.area, areas, { stringResource(AREA_NAMES.getValue(it)) }, isFree) {
-            vm.setChoices(entry, choices.copy(area = it, selection = Selection.ALL))
-        }
-        ChoiceField(stringResource(R.string.field_save_as), choices.saveFormat, SaveFormat.entries, { stringResource(FORMAT_NAMES.getValue(it)) }, isFree) {
-            vm.setChoices(entry, choices.copy(saveFormat = it))
-        }
-        if (choices.source != ScanSource.FLATBED && state.feederHasPaper == false) {
-            Text(stringResource(R.string.scan_feeder_empty_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Spacer(Modifier.height(4.dp))
-        OutlinedButton(
-            onClick = { vm.preview(entry) },
-            enabled = isFree && ScanSource.FLATBED in caps.sources,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Icon(Icons.Filled.Preview, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.action_preview))
-        }
-        Button(onClick = { vm.scan(entry) }, enabled = isFree, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-            Icon(Icons.Filled.DocumentScanner, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(if (state.pages.isEmpty) R.string.action_scan else R.string.action_scan_more))
-        }
-        Text(
-            stringResource(R.string.scan_shortcut_hint, Shortcuts.labelFor(AppCommand.SCAN).orEmpty()),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
 // The glass.
+
+@Composable
+private fun GlassCard(vm: MainViewModel, entry: ScannerEntry, state: ScannerState, choices: ScanChoices, input: InputCaps, modifier: Modifier) {
+    Surface(modifier.fillMaxWidth(), shape = CARD_SHAPE, color = MaterialTheme.colorScheme.surface) {
+        Box(Modifier.fillMaxSize().padding(16.dp)) { GlassArea(vm, entry, state, choices, input) }
+    }
+}
 
 @Composable
 private fun GlassArea(vm: MainViewModel, entry: ScannerEntry, state: ScannerState, choices: ScanChoices, input: InputCaps) {
@@ -249,19 +304,20 @@ private fun GlassArea(vm: MainViewModel, entry: ScannerEntry, state: ScannerStat
 private fun Glass(vm: MainViewModel, entry: ScannerEntry, state: ScannerState, choices: ScanChoices, input: InputCaps) {
     val colors = MaterialTheme.colorScheme
     val aspect = input.maxWidth.toFloat() / input.maxHeight
+    val shape = RoundedCornerShape(12.dp)
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val boxAspect = maxWidth.value / maxHeight.value
         val width = if (boxAspect > aspect) maxHeight * aspect else maxWidth
         val height = if (boxAspect > aspect) maxHeight else maxWidth / aspect
-        Box(Modifier.size(width, height).clip(RoundedCornerShape(8.dp)).background(colors.surfaceContainerHigh).border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp))) {
+        Box(Modifier.size(width, height).clip(shape).background(colors.surfaceContainerLow).border(1.dp, colors.outlineVariant, shape)) {
             val preview = state.preview
             if (preview != null) {
                 Image(preview.asImageBitmap(), contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
             } else {
                 Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Filled.Preview, contentDescription = null, tint = colors.outline, modifier = Modifier.size(56.dp))
+                    IconTile(Icons.Filled.Preview, Accent.NEUTRAL, size = 64.dp, shape = CircleShape)
                     Spacer(Modifier.height(12.dp))
-                    Text(stringResource(R.string.glass_hint), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    Text(stringResource(R.string.glass_hint), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
                 }
             }
             SelectionOverlay(vm, entry, choices, input, enabled = state.busy == null)
@@ -334,8 +390,8 @@ private fun LargePage(vm: MainViewModel, entry: ScannerEntry, state: ScannerStat
 
 @Composable
 private fun BusyOverlay(vm: MainViewModel, busy: ScanBusy) {
-    Surface(shape = CARD_SHAPE, color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp, tonalElevation = 2.dp) {
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp, tonalElevation = 2.dp) {
+        Row(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
             Spacer(Modifier.width(16.dp))
             Text(stringResource(BUSY_TEXTS.getValue(busy)), style = MaterialTheme.typography.bodyLarge)
@@ -350,46 +406,48 @@ private fun BusyOverlay(vm: MainViewModel, busy: ScanBusy) {
 // Pages.
 
 @Composable
-private fun PagesBar(vm: MainViewModel, entry: ScannerEntry, state: ScannerState) {
+private fun PagesCard(vm: MainViewModel, entry: ScannerEntry, state: ScannerState) {
     val colors = MaterialTheme.colorScheme
     val pages = state.pages.pages
     val isFree = state.busy == null
-    Column(Modifier.fillMaxWidth().height(PAGES_HEIGHT.dp).background(colors.surfaceContainerLow).padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (pages.isEmpty()) stringResource(R.string.pages_none) else pluralStringResource(R.plurals.pages_count, pages.size, pages.size),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.weight(1f),
-            )
-            TextButton(onClick = { vm.dialog = AppDialog.ClearPages(entry) }, enabled = pages.isNotEmpty() && isFree) {
-                Icon(Icons.Filled.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.action_clear_pages))
+    Surface(Modifier.fillMaxWidth().height(PAGES_HEIGHT.dp), shape = CARD_SHAPE, color = colors.surface) {
+        Column(Modifier.padding(start = 20.dp, top = 14.dp, end = 20.dp, bottom = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    if (pages.isEmpty()) stringResource(R.string.pages_none) else pluralStringResource(R.plurals.pages_count, pages.size, pages.size),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { vm.dialog = AppDialog.ClearPages(entry) }, enabled = pages.isNotEmpty() && isFree) {
+                    Icon(Icons.Filled.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.action_clear_pages))
+                }
+                OutlinedButton(onClick = { vm.share(entry) }, enabled = pages.isNotEmpty() && isFree) {
+                    Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.action_share))
+                }
+                Button(onClick = { vm.save(entry) }, enabled = pages.isNotEmpty() && isFree) {
+                    Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.action_save))
+                }
             }
-            OutlinedButton(onClick = { vm.share(entry) }, enabled = pages.isNotEmpty() && isFree) {
-                Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.action_share))
+            Spacer(Modifier.height(10.dp))
+            if (pages.isEmpty()) {
+                Box(Modifier.fillMaxSize().clip(TILE_SHAPE).background(colors.surfaceContainerLow), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.pages_hint), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.padding(16.dp))
+                }
+                return@Column
             }
-            Spacer(Modifier.width(8.dp))
-            Button(onClick = { vm.save(entry) }, enabled = pages.isNotEmpty() && isFree) {
-                Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.action_save))
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        if (pages.isEmpty()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.pages_hint), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-            }
-            return@Column
-        }
-        val listState = rememberLazyListState()
-        LaunchedEffect(pages.size) { listState.animateScrollToItem(pages.lastIndex) }
-        LazyRow(state = listState, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
-            itemsIndexed(pages, key = { _, page -> page.id }) { index, page ->
-                PageThumb(vm, entry, page, index, isSelected = state.selectedPage == index)
+            val listState = rememberLazyListState()
+            LaunchedEffect(pages.size) { listState.animateScrollToItem(pages.lastIndex) }
+            LazyRow(state = listState, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxSize()) {
+                itemsIndexed(pages, key = { _, page -> page.id }) { index, page ->
+                    PageThumb(vm, entry, page, index, isSelected = state.selectedPage == index)
+                }
             }
         }
     }
@@ -401,10 +459,11 @@ private fun PageThumb(vm: MainViewModel, entry: ScannerEntry, page: ScanPage, in
     val interaction = remember { MutableInteractionSource() }
     val isHovered by interaction.collectIsHoveredAsState()
     val image = remember(page.id, page.rotation) { Images.rotate(page.thumbnail, page.rotation).asImageBitmap() }
+    val shape = RoundedCornerShape(14.dp)
     Box(
-        Modifier.fillMaxHeight().width(130.dp).clip(RoundedCornerShape(10.dp))
-            .background(if (isSelected) colors.secondaryContainer else colors.surfaceContainerHigh)
-            .border(if (isSelected) 2.dp else 0.dp, if (isSelected) colors.primary else Color.Transparent, RoundedCornerShape(10.dp))
+        Modifier.fillMaxHeight().width(130.dp).clip(shape)
+            .background(if (isSelected) colors.secondaryContainer else colors.surfaceContainerLow)
+            .border(if (isSelected) 2.dp else 0.dp, if (isSelected) colors.primary else Color.Transparent, shape)
             .hoverable(interaction)
             .clickable { vm.selectPage(entry, if (isSelected) null else index) }
             .onRightClick { vm.menu = MenuRequest(MenuTarget.Page(entry, index), it) }
@@ -418,7 +477,7 @@ private fun PageThumb(vm: MainViewModel, entry: ScannerEntry, page: ScanPage, in
             Text("${index + 1}", style = MaterialTheme.typography.labelMedium, color = colors.onPrimary, fontWeight = FontWeight.SemiBold)
         }
         if (isHovered || isSelected) {
-            Row(Modifier.align(Alignment.TopEnd).clip(RoundedCornerShape(8.dp)).background(colors.surfaceContainerHighest.copy(alpha = 0.92f))) {
+            Row(Modifier.align(Alignment.TopEnd).clip(RoundedCornerShape(10.dp)).background(colors.surfaceContainerHighest.copy(alpha = 0.92f))) {
                 IconButton(onClick = { vm.rotatePage(entry, index) }, modifier = Modifier.size(32.dp)) {
                     Icon(Icons.AutoMirrored.Filled.RotateRight, contentDescription = stringResource(R.string.action_rotate), modifier = Modifier.size(18.dp))
                 }

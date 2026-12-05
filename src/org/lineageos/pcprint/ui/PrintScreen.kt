@@ -1,15 +1,19 @@
 package org.lineageos.pcprint.ui
 
 import android.app.Activity
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -32,14 +35,15 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Usb
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,6 +61,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -80,8 +85,6 @@ import org.lineageos.pcprint.core.ipp.PrinterState
 import org.lineageos.pcprint.core.ipp.StateReasons
 import org.lineageos.pcprint.drivers.DriversState
 
-private val ROW_SHAPE = RoundedCornerShape(10.dp)
-private const val SIDEBAR_WIDTH = 288
 private const val STATUS_REFRESH_MS = 60_000L
 
 /** Status colors that read well on both themes. */
@@ -115,17 +118,15 @@ fun PrintScreen(vm: MainViewModel) {
     }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer).onPreviewKeyEvent { handleKey(vm, it) }) {
-        Row(Modifier.fillMaxSize()) {
-            Sidebar(vm)
-            Column(Modifier.weight(1f).fillMaxHeight().padding(top = 4.dp, end = 4.dp, bottom = 4.dp)) {
-                HeaderBar(vm)
-                Box(Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface)) {
-                    MainPane(vm)
-                }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val isCompact = maxWidth < COMPACT_WINDOW
+            Row(Modifier.fillMaxSize()) {
+                Sidebar(vm, isCompact)
+                Box(Modifier.weight(1f).fillMaxHeight()) { MainPane(vm) }
             }
         }
         ContextMenuHost(vm)
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }
     AppDialogs(vm)
 }
@@ -159,50 +160,37 @@ private fun MainPane(vm: MainViewModel) {
 
 @Composable
 private fun WelcomePane(vm: MainViewModel, isEmpty: Boolean) {
-    CenteredColumn {
-        IconBadge(Icons.Filled.Print, size = 96)
-        Spacer(Modifier.height(20.dp))
-        Text(
-            stringResource(if (isEmpty) R.string.welcome_searching else R.string.welcome_choose),
-            style = MaterialTheme.typography.titleLarge,
+    ScrollingPage {
+        PageHeader(
+            stringResource(R.string.app_name),
+            null,
+            leading = { IconTile(Icons.Filled.Print, size = 56.dp) },
+            actions = { HeaderActions(vm, null) },
         )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            stringResource(if (isEmpty) R.string.welcome_searching_hint else R.string.welcome_choose_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(20.dp))
-        androidx.compose.material3.FilledTonalButton(onClick = vm::openAddPrinter) {
-            Icon(Icons.Filled.Add, contentDescription = null)
-            Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.action_add_printer))
+        ContentCard {
+            EmptyState(
+                Icons.Filled.Print,
+                stringResource(if (isEmpty) R.string.welcome_searching else R.string.welcome_choose),
+                body = stringResource(if (isEmpty) R.string.welcome_searching_hint else R.string.welcome_choose_hint),
+                accent = Accent.PRIMARY,
+            ) {
+                FilledTonalButton(onClick = vm::openAddPrinter) {
+                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.action_add_printer))
+                }
+            }
         }
     }
 }
 
 // Header.
 
+/** The actions on the right of every page title: refresh and the menu. */
 @Composable
-private fun HeaderBar(vm: MainViewModel) {
-    val printer = vm.selectedPrinter()
-    val scanner = vm.selectedScanner()
-    val title = printer?.name ?: scanner?.name ?: stringResource(R.string.app_name)
-    Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(start = 8.dp),
-        )
-        ToolButton(Icons.Filled.Refresh, R.string.action_refresh) { vm.run(AppCommand.REFRESH) }
-        if (printer != null) {
-            ToolButton(Icons.Filled.Print, R.string.action_test_page, enabled = !vm.isSendingTestPage) { vm.sendTestPage(printer) }
-        }
-        ToolButton(Icons.Filled.Add, R.string.action_add_printer) { vm.openAddPrinter() }
-        HeaderMenu(vm, printer)
-    }
+fun RowScope.HeaderActions(vm: MainViewModel, printer: PrinterEntry?) {
+    ToolButton(Icons.Filled.Refresh, R.string.action_refresh) { vm.run(AppCommand.REFRESH) }
+    HeaderMenu(vm, printer)
 }
 
 @Composable
@@ -224,58 +212,114 @@ private fun HeaderMenu(vm: MainViewModel, printer: PrinterEntry?) {
     }
 }
 
+/** A device's icon tile with its state light on the corner. */
+@Composable
+fun DeviceIcon(icon: ImageVector, dot: Color, accent: Accent, size: Int = 56) {
+    Box {
+        IconTile(icon, accent, size = size.dp)
+        StatusBadge(dot, MaterialTheme.colorScheme.surfaceContainer, Modifier.align(Alignment.BottomEnd))
+    }
+}
+
 // Sidebar.
 
+private class DeviceItem(
+    val icon: ImageVector,
+    val name: String,
+    val subtitle: String,
+    val dot: Color,
+    val isSelected: Boolean,
+    val onClick: () -> Unit,
+    val onMenu: (IntOffset) -> Unit,
+)
+
 @Composable
-private fun Sidebar(vm: MainViewModel) {
+private fun Sidebar(vm: MainViewModel, isCompact: Boolean) {
     val printers by vm.services.printers.collectAsState()
     val scanners by vm.services.scanners.collectAsState()
     val states by vm.services.status.states.collectAsState()
+    val drivers by vm.services.drivers.state.collectAsState()
     Column(
-        Modifier.width(SIDEBAR_WIDTH.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 12.dp),
+        Modifier.width(RAIL_WIDTH.takeIf { isCompact } ?: SIDEBAR_WIDTH).fillMaxHeight().verticalScroll(rememberScrollState())
+            .padding(horizontal = 12.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally.takeIf { isCompact } ?: Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(start = 12.dp, bottom = 12.dp))
-        SectionTitle(stringResource(R.string.section_printers))
-        if (printers.isEmpty()) SearchingRow(R.string.sidebar_no_printers)
+        SidebarTitle(vm, isCompact)
+        SectionTitle(stringResource(R.string.section_printers), isCompact)
+        if (printers.isEmpty()) SearchingRow(R.string.sidebar_no_printers, isCompact)
         printers.forEach { entry ->
-            DeviceRow(
-                icon = if (entry.origin == Origin.USB) Icons.Filled.Usb else Icons.Filled.Print,
-                name = entry.name,
-                subtitle = printerSubtitle(states[entry.id]),
-                dot = printerDot(states[entry.id]),
-                isSelected = vm.selected == DeviceRef.Printer(entry.id),
-                onClick = { vm.select(DeviceRef.Printer(entry.id)) },
-                onMenu = { vm.menu = MenuRequest(MenuTarget.Printer(entry), it) },
+            DeviceItemRow(
+                DeviceItem(
+                    icon = Icons.Filled.Usb.takeIf { entry.origin == Origin.USB } ?: Icons.Filled.Print,
+                    name = entry.name,
+                    subtitle = printerSubtitle(states[entry.id]),
+                    dot = printerDot(states[entry.id]),
+                    isSelected = vm.selected == DeviceRef.Printer(entry.id),
+                    onClick = { vm.select(DeviceRef.Printer(entry.id)) },
+                    onMenu = { vm.menu = MenuRequest(MenuTarget.Printer(entry), it) },
+                ),
+                isCompact,
             )
         }
-        HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
-        SectionTitle(stringResource(R.string.section_scanners))
-        if (scanners.isEmpty()) SearchingRow(R.string.sidebar_no_scanners)
-        scanners.forEach { entry -> ScannerRow(vm, entry) }
-        HorizontalDivider(Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
-        val drivers by vm.services.drivers.state.collectAsState()
-        DeviceRow(
-            icon = Icons.Filled.Extension,
-            name = stringResource(R.string.drivers_title),
-            subtitle = driversSubtitle(drivers),
-            dot = if (drivers is DriversState.Ready) statusColors().ok else statusColors().unknown,
-            isSelected = vm.selected == DeviceRef.Drivers,
-            onClick = vm::openDrivers,
-            onMenu = {},
+        SectionTitle(stringResource(R.string.section_scanners), isCompact)
+        if (scanners.isEmpty()) SearchingRow(R.string.sidebar_no_scanners, isCompact)
+        scanners.forEach { entry -> DeviceItemRow(scannerItem(vm, entry), isCompact) }
+        SectionTitle(stringResource(R.string.drivers_title), isCompact, isLabelShown = false)
+        DeviceItemRow(
+            DeviceItem(
+                icon = Icons.Filled.Extension,
+                name = stringResource(R.string.drivers_title),
+                subtitle = driversSubtitle(drivers),
+                dot = statusColors().ok.takeIf { drivers is DriversState.Ready } ?: statusColors().unknown,
+                isSelected = vm.selected == DeviceRef.Drivers,
+                onClick = vm::openDrivers,
+                onMenu = {},
+            ),
+            isCompact,
         )
     }
 }
 
 @Composable
-private fun ScannerRow(vm: MainViewModel, entry: ScannerEntry) {
+private fun SidebarTitle(vm: MainViewModel, isCompact: Boolean) {
+    Row(
+        Modifier.padding(start = 8.dp.takeUnless { isCompact } ?: 0.dp, bottom = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        IconTile(Icons.Filled.Print, Accent.PRIMARY, size = 40.dp, shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp))
+        if (!isCompact) {
+            Text(
+                stringResource(R.string.app_name),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+    if (isCompact) {
+        FilledTonalIconButton(onClick = vm::openAddPrinter) { Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.action_add_printer)) }
+        return
+    }
+    FilledTonalButton(onClick = vm::openAddPrinter, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+        Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.action_add_printer))
+    }
+}
+
+@Composable
+private fun scannerItem(vm: MainViewModel, entry: ScannerEntry): DeviceItem {
     val state = vm.stateOf(entry)
     val colors = statusColors()
-    DeviceRow(
-        icon = if (entry.origin == Origin.USB) Icons.Filled.Usb else Icons.Filled.DocumentScanner,
+    return DeviceItem(
+        icon = Icons.Filled.Usb.takeIf { entry.origin == Origin.USB } ?: Icons.Filled.DocumentScanner,
         name = entry.name,
         subtitle = when {
             state.error != null -> stringResource(Texts.DEVICE_ERRORS.getValue(state.error))
-            state.pages.pages.isNotEmpty() -> androidx.compose.ui.res.pluralStringResource(R.plurals.pages_count, state.pages.pages.size, state.pages.pages.size)
+            state.pages.pages.isNotEmpty() -> pluralStringResource(R.plurals.pages_count, state.pages.pages.size, state.pages.pages.size)
             else -> entry.model.ifBlank { stringResource(R.string.scanner_ready) }
         },
         dot = if (state.error != null) colors.error else colors.ok.takeIf { state.caps != null } ?: colors.unknown,
@@ -286,17 +330,19 @@ private fun ScannerRow(vm: MainViewModel, entry: ScannerEntry) {
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+private fun SectionTitle(text: String, isCompact: Boolean, isLabelShown: Boolean = true) {
+    if (isCompact || !isLabelShown) return Spacer(Modifier.height(8.dp))
     Text(
         text,
         style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 12.dp, top = 4.dp, bottom = 6.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 12.dp, top = 14.dp, bottom = 4.dp),
     )
 }
 
 @Composable
-private fun SearchingRow(text: Int) {
+private fun SearchingRow(text: Int, isCompact: Boolean) {
+    if (isCompact) return CircularProgressIndicator(Modifier.padding(vertical = 8.dp).size(20.dp), strokeWidth = 2.dp)
     Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
         Spacer(Modifier.width(12.dp))
@@ -305,41 +351,81 @@ private fun SearchingRow(text: Int) {
 }
 
 @Composable
-private fun DeviceRow(
-    icon: ImageVector,
-    name: String,
-    subtitle: String,
-    dot: Color,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    onMenu: (IntOffset) -> Unit,
-) {
+private fun DeviceItemRow(item: DeviceItem, isCompact: Boolean) {
     val interaction = remember { MutableInteractionSource() }
     val isHovered by interaction.collectIsHoveredAsState()
     val colors = MaterialTheme.colorScheme
-    val background = listOf(isSelected to colors.secondaryContainer, isHovered to colors.surfaceContainerHighest)
+    val target = listOf(item.isSelected to colors.secondaryContainer, isHovered to colors.surfaceContainerHighest)
         .firstOrNull { it.first }?.second ?: Color.Transparent
-    Row(
-        Modifier.fillMaxWidth().clip(ROW_SHAPE).background(background).hoverable(interaction).clickable(onClick = onClick)
-            .onRightClick(onMenu).padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box {
-            Icon(icon, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(24.dp))
-            StatusDot(dot, Modifier.align(Alignment.BottomEnd))
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
+    val background by animateColorAsState(target, label = "device")
+    val content = colors.onSecondaryContainer.takeIf { item.isSelected } ?: colors.onSurface
+    val accent = Accent.PRIMARY.takeIf { item.isSelected } ?: Accent.NEUTRAL
+    val frame = Modifier.fillMaxWidth().clip(ROW_SHAPE).background(background).hoverable(interaction)
+        .clickable(interactionSource = interaction, indication = ripple(), onClick = item.onClick).onRightClick(item.onMenu)
+    if (isCompact) {
+        Column(frame.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Box {
+                IconTile(item.icon, accent, size = 40.dp)
+                StatusBadge(item.dot, background.takeIf { it != Color.Transparent } ?: colors.surfaceContainer, Modifier.align(Alignment.BottomEnd))
+            }
             Text(
-                name,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                item.name,
+                Modifier.padding(top = 4.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = content,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        return
+    }
+    Row(frame.padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box {
+            IconTile(item.icon, accent, size = 40.dp)
+            StatusBadge(item.dot, background.takeIf { it != Color.Transparent } ?: colors.surfaceContainer, Modifier.align(Alignment.BottomEnd))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(
+                item.name,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold.takeIf { item.isSelected } ?: FontWeight.Medium,
+                color = content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(item.subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
+}
+
+/** How well a printer is: the light and the tone of its page follow it. */
+enum class PrinterLevel { OK, WARNING, ERROR, UNKNOWN }
+
+fun printerLevelOf(status: PrinterStatus?): PrinterLevel {
+    if (status?.error != null) return PrinterLevel.ERROR
+    val description = status?.description ?: return PrinterLevel.UNKNOWN
+    val issues = StateReasons.issuesOf(description.stateReasons)
+    if (issues.any { it.isError } || description.state == PrinterState.STOPPED) return PrinterLevel.ERROR
+    if (issues.isNotEmpty()) return PrinterLevel.WARNING
+    return PrinterLevel.OK
+}
+
+val LEVEL_ACCENTS: Map<PrinterLevel, Accent> = mapOf(
+    PrinterLevel.OK to Accent.PRIMARY,
+    PrinterLevel.WARNING to Accent.TERTIARY,
+    PrinterLevel.ERROR to Accent.ERROR,
+    PrinterLevel.UNKNOWN to Accent.NEUTRAL,
+)
+
+@Composable
+fun printerDot(status: PrinterStatus?): Color {
+    val colors = statusColors()
+    return mapOf(
+        PrinterLevel.OK to colors.ok,
+        PrinterLevel.WARNING to colors.warning,
+        PrinterLevel.ERROR to colors.error,
+        PrinterLevel.UNKNOWN to colors.unknown,
+    ).getValue(printerLevelOf(status))
 }
 
 @Composable
@@ -350,15 +436,4 @@ fun printerSubtitle(status: PrinterStatus?): String {
     val issue = StateReasons.issuesOf(description.stateReasons).firstOrNull()
     if (issue != null) return stringResource(Texts.PROBLEMS.getValue(issue.problem))
     return stringResource(Texts.PRINTER_STATES.getValue(description.state))
-}
-
-@Composable
-fun printerDot(status: PrinterStatus?): Color {
-    val colors = statusColors()
-    if (status?.error != null) return colors.error
-    val description = status?.description ?: return colors.unknown
-    val issues = StateReasons.issuesOf(description.stateReasons)
-    if (issues.any { it.isError } || description.state == PrinterState.STOPPED) return colors.error
-    if (issues.isNotEmpty()) return colors.warning
-    return colors.ok
 }

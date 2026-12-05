@@ -48,6 +48,9 @@
     <string name="shortcut_previous_device">Impressora ou scanner anterior</string>
 
     <!-- Printer states and problems -->
+    <string name="stat_status">Estado</string>
+    <string name="state_offline">Sem conexão</string>
+    <string name="wizard_step">Etapa %1$d de %2$d</string>
     <string name="state_checking">Verificando</string>
     <string name="state_idle">Pronta</string>
     <string name="state_printing">Imprimindo</string>
