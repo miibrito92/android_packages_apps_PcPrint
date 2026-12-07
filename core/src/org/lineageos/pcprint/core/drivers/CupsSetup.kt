@@ -43,9 +43,59 @@ object CupsSetup {
         "mkdir -p /run/cups",
     )
 
+    /**
+     * Receipt printers (58 and 80 mm ESC/POS rolls: Zijiang, Xprinter, the "POS58"/"POS80" ones) have no
+     * driver in Debian. The zj-58 project's CUPS filter (rastertozj, BSD-2-Clause) is built from one pinned
+     * commit with a compiler that is removed again afterwards, and its PPDs go in with the roll length of a
+     * page (297 mm) and the cutter on as defaults, so a page from any app prints as one strip, cut at the end.
+     */
+    private const val RECEIPT_REPO = "https://github.com/klirichek/zj-58.git"
+    private const val RECEIPT_COMMIT = "64743565df4379098b68a197d074c86617a8fc0a"
+    private const val RECEIPT_SRC = "/tmp/zj-58"
+    private const val RECEIPT_PPD_DIR = "/usr/share/ppd/receipt"
+    private val RECEIPT_BUILD_PACKAGES = listOf("git", "ca-certificates", "gcc", "libc6-dev", "libcups2-dev", "libcupsimage2-dev")
+    private val RECEIPT_TEMPORARY_PACKAGES = listOf("git", "gcc", "libc6-dev", "libcups2-dev", "libcupsimage2-dev")
+
+    /** width in mm to the PPD of zj-58 that has it. */
+    private val RECEIPT_PPDS = mapOf(80 to "zj80.ppd", 58 to "zj58.ppd")
+
+    private fun receiptPpdStep(width: Int, ppd: String): String {
+        val size = "X${width - 10}MMY297MM"
+        val edits = listOf(
+            "s/^\\*Default\\(PageSize\\|PageRegion\\|ImageableArea\\|PaperDimension\\): .*/*Default\\1: $size/",
+            "s/^\\*DefaultCutMedia: .*/*DefaultCutMedia: EndOfJob/",
+            "s/^\\*DefaultOptionCutter: .*/*DefaultOptionCutter: True/",
+            "s/^\\*NickName: .*/*NickName: \"Receipt printer ${width}mm ESC\\/POS (Zijiang ZJ-$width compatible)\"/",
+            "s/^\\*ShortNickName: .*/*ShortNickName: \"Receipt ${width}mm\"/",
+        ).joinToString(" ") { "-e ${quote(it)}" }
+        return "sed $edits $RECEIPT_SRC/$ppd > $RECEIPT_PPD_DIR/receipt$width.ppd"
+    }
+
+    private fun receiptScript(): String {
+        val build = listOf(
+            "$APT --no-install-recommends install ${RECEIPT_BUILD_PACKAGES.joinToString(" ")}",
+            "rm -rf $RECEIPT_SRC",
+            "git init -q $RECEIPT_SRC",
+            "git -C $RECEIPT_SRC fetch -q --depth 1 $RECEIPT_REPO $RECEIPT_COMMIT",
+            "git -C $RECEIPT_SRC checkout -q FETCH_HEAD",
+            "cc -O2 -o /usr/lib/cups/filter/rastertozj $RECEIPT_SRC/rastertozj.c -lcupsimage -lcups",
+            "chmod 755 /usr/lib/cups/filter/rastertozj",
+            "mkdir -p $RECEIPT_PPD_DIR",
+        ) + RECEIPT_PPDS.map { (width, ppd) -> receiptPpdStep(width, ppd) }
+        // The filter links libcupsimage, which came in for the -dev package only: kept before the autoremove.
+        val cleanup = listOf(
+            "apt-mark manual \$(dpkg-query -W -f='\${db:Status-Abbrev} \${Package}\\n' 'libcupsimage2*' 'libcups2*' 2>/dev/null | awk '/^ii/ && \$2 !~ /-dev\$/ {print \$2}')",
+            "$APT purge ${RECEIPT_TEMPORARY_PACKAGES.joinToString(" ")}",
+            "$APT autoremove --purge",
+            "rm -rf $RECEIPT_SRC",
+        )
+        return "{ ${build.joinToString(" && ")}; } ; ${cleanup.joinToString("; ")}; true"
+    }
+
     fun installScript(): String {
         val extras = EXTRA_PACKAGES.joinToString("; ") { "$APT --no-install-recommends install $it || true" }
-        return (INSTALL_STEPS.joinToString(" && ") + " && { $extras; } && " + CONFIGURE_STEPS.joinToString(" && ") + " && $APT clean")
+        return (INSTALL_STEPS.joinToString(" && ") + " && { $extras; } && { ${receiptScript()}; } && " +
+            CONFIGURE_STEPS.joinToString(" && ") + " && $APT clean")
     }
 
     /** cupsd goes to the background on its own; a second one would fail to take the port, harmlessly. */

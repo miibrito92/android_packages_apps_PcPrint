@@ -5,14 +5,15 @@ data class MediaDimensions(val widthMils: Int, val heightMils: Int)
 
 /**
  * PWG 5101.1 self-describing media names: class_name_WxHunit, such as iso_a4_210x297mm or
- * na_letter_8.5x11in. Ranges for custom sizes (custom_min_..., custom_max_...) are not sizes.
+ * na_letter_8.5x11in. CUPS names every PPD size outside its standard table custom_WxHmm_WxHmm (the
+ * 80 mm rolls of receipt printers): those are sizes. The ranges custom_min_... and custom_max_... are not.
  */
 object MediaNames {
     private val PATTERN = Regex("^[a-z0-9-]+_[^_]+_([0-9.]+)x([0-9.]+)(mm|in)$")
     private val UNIT_MILS: Map<String, Double> = mapOf("mm" to 1000.0 / 25.4, "in" to 1000.0)
 
     fun parse(name: String): MediaDimensions? {
-        if (name.startsWith("custom_")) return null
+        if (name.startsWith("custom_min_") || name.startsWith("custom_max_")) return null
         val match = PATTERN.find(name) ?: return null
         val (w, h, unit) = match.destructured
         val factor = UNIT_MILS.getValue(unit)

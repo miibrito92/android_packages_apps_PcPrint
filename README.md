@@ -80,7 +80,13 @@ The page "Printer drivers" ("Drivers de impressora", at the bottom of the sideba
   `pc-containerd` create the container `printers`, starts it and installs `cups`, `cups-client`, `cups-filters`,
   `ghostscript` and `printer-driver-all` (Gutenprint, foo2zjs, splix, HPCUPS and the rest), then `hplip`,
   `foomatic-db-compressed-ppds`, `openprinting-ppds`, `printer-driver-cups-pdf` and `poppler-utils` when the
-  release has them. Progress comes from apt's status lines. About 1 GB.
+  release has them. Then the receipt printer driver: Debian has none for the 58 and 80 mm ESC/POS rolls
+  (Zijiang, Xprinter, "POS58"/"POS80"), so the zj-58 project's CUPS filter `rastertozj` is built from one
+  pinned commit with a compiler that is removed again, and its PPDs are installed as "Receipt printer 58mm" and
+  "Receipt printer 80mm" (default page 297 mm long, cutter on, cut at the end of the job). Progress comes from
+  apt's status lines. About 1 GB.
+- **Paper sizes** CUPS does not have in its table (a PPD's rolls) reach the print dialog with their measures:
+  CUPS names them `custom_WxHmm_WxHmm`, and only the ranges `custom_min_...`/`custom_max_...` are left out.
 - CUPS listens on the loopback only, on port 8631 (`Listen 127.0.0.1:8631`, no `Browsing`), so nothing on the
   network sees it. Containers share the host network, so its queues are ordinary IPP printers for the print
   service: they show up in every app's print dialog with their names, and the app's printer pages work for them
@@ -199,6 +205,9 @@ This app is part of LineageOS for PCs and builds on:
 - [CUPS](https://openprinting.github.io/cups/), [OpenPrinting](https://openprinting.github.io) and the
   [Debian](https://www.debian.org) printer driver packages, installed unchanged in the optional container; nothing
   of them is in this repository.
+- [zj-58](https://github.com/klirichek/zj-58) (BSD-2-Clause): the `rastertozj` CUPS filter and the 58/80 mm PPDs
+  for receipt printers, fetched at one pinned commit and built in the optional container; nothing of it is in
+  this repository.
 - The specifications it implements: IETF [RFC 8010](https://www.rfc-editor.org/rfc/rfc8010) and
   [RFC 8011](https://www.rfc-editor.org/rfc/rfc8011) (IPP/1.1), the [PWG](https://www.pwg.org) IPP Everywhere,
   PWG raster (5102.4) and media names (5101.1) standards, the USB-IF IPP over USB specification, and the
