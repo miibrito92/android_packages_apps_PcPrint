@@ -128,8 +128,10 @@ class PcPrintService : PrintService() {
     private suspend fun sendAndFollow(printJob: PrintJob, entry: PrinterEntry, pdf: File, holder: RunningJob) {
         val description = shared.status.descriptionFor(entry) ?: throw UnreachableException()
         val options = optionsOf(printJob, description)
+        // PrintJob may only be read on the main thread: take the label before going to IO.
+        val label = printJob.info.label
         val prepared = withContext(Dispatchers.IO) {
-            sender.prepare(description, options, pdf, printJob.info.label, { holder.isCancelled }) { progress ->
+            sender.prepare(description, options, pdf, label, { holder.isCancelled }) { progress ->
                 scope.launch { printJob.setProgress(progress * PREPARE_SHARE) }
             }
         }
