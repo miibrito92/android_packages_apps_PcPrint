@@ -36,6 +36,8 @@ class PrintApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         services = PrintServices(this)
+        // The USB bridges as soon as the process runs (BootReceiver starts it with the session).
+        services.refreshDrivers()
     }
 }
 
