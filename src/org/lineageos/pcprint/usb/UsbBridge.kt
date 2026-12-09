@@ -24,7 +24,12 @@ data class UsbDriverPrinter(val key: String, val name: String, val deviceId: Str
  * prints to socket://127.0.0.1:<port> and the bridge copies the bytes to the printer's bulk OUT endpoint
  * (and the printer's answers back). Android keeps the USB device; the container never sees it.
  */
-class UsbBridge(private val manager: UsbManager, private val portFor: (String) -> Int) {
+class UsbBridge(
+    private val manager: UsbManager,
+    private val portFor: (String) -> Int,
+    /** Gives the app access to the device; Android forgets that grant when it is unplugged or restarts. */
+    private val grant: (UsbDevice) -> Boolean,
+) {
     private val servers = mutableMapOf<String, ServerSocket>()
 
     /** Printers of class 7 subclass 1 that offer no IPP over USB (protocol 4) interface. */
@@ -63,6 +68,7 @@ class UsbBridge(private val manager: UsbManager, private val portFor: (String) -
         val endpoints = (0 until usbInterface.endpointCount).map { usbInterface.getEndpoint(it) }.filter { it.type == UsbConstants.USB_ENDPOINT_XFER_BULK }
         val out = endpoints.firstOrNull { it.direction == UsbConstants.USB_DIR_OUT } ?: throw IOException("no bulk out")
         val inEp = endpoints.firstOrNull { it.direction == UsbConstants.USB_DIR_IN }
+        if (!grant(device)) throw IOException("no permission for the printer")
         val connection = manager.openDevice(device) ?: throw IOException("cannot open the printer")
         try {
             if (!connection.claimInterface(usbInterface, true)) throw IOException("printer busy")

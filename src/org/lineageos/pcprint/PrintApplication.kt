@@ -53,7 +53,7 @@ class PrintServices(val app: Application) {
     val connections = Connections(usb, settings, ::userName, ::language)
     val status = PrinterStatusRepository(connections)
     val drivers = CupsDrivers(app, settings::portForUsb, ::userName)
-    val usbBridge = UsbBridge(app.getSystemService(UsbManager::class.java), settings::portForUsb)
+    val usbBridge = UsbBridge(app.getSystemService(UsbManager::class.java), settings::portForUsb, usb::ensurePermission)
 
     /** USB printers whose eSCL server answered: they scan too. */
     private val usbScanners = MutableStateFlow<Set<String>>(emptySet())
